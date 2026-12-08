@@ -1,95 +1,123 @@
 # Team checklist
 
-Who does what for the final assignment. Each person owns one build stage and three portfolio parts. Tick a box by editing this file and changing `[ ]` to `[x]`.
+What each person does for the final assignment. Tick a box by changing `[ ]` to `[x]`.
 
-## How a build stage works
+**Nobody has to write code by hand.** The brief wants development done through prompts. Each stage is generated from a short written brief and lands on a branch. On your stage you write the brief, test what comes back, report what is wrong and merge it. Your portfolio parts are documents.
 
-Every stage after the first lands as a branch (`stage-2-login`, `stage-3-rebooking`, and so on). The stage owner:
+| Person | Build stage (branch) | Portfolio files |
+|---|---|---|
+| Shadi | 1 Foundation, 2 Sign-in and roles | `07`, `15`, final assembly |
+| Tarek | 3 Passenger rebooking (`stage-3-rebooking`) | `01`, `02`, `03`, `04`, `13` |
+| Mikey | 4 Crew rest conflict (`stage-4-crew-rest`) | `06`, `10`, `11-sprint-plan` |
+| Tijanni | 5 Hardening and tests (`stage-5-hardening`) | `08`, `09`, `11-timeline`, `12` |
 
-1. Writes the prompt for the stage in their own words and sends it (or passes it to Shadi to send). Screenshot the prompt and the result for the prompt log.
-2. Opens a pull request from the stage branch on GitHub.
-3. Pulls the branch, runs the app and the tests, and tries to break the feature using the checks listed under their name below.
-4. Writes up anything the AI got wrong in `docs/AI_ISSUES.md` (Problem, Why it mattered, Corrective prompt or action, Result) and asks for the fix.
-5. Merges the pull request from their own account once it holds up.
-
-Any team member can be asked to explain any part in the demo, so read the other stages' pull requests as they merge.
+Stages are built in order; each builds on the one before.
 
 ## Everyone
 
-- [ ] Accept the GitHub invitation to `shadiLW3/skyconnect-flight-ops`
-- [ ] Clone the repo, follow the README, and get the app and the tests running locally
-- [ ] Read `docs/DESIGN_CHANGES.md` so you can explain where the prototype differs from Assignment 3 and why
-- [ ] Add two or three lines to the portfolio's lessons-learned section
-- [ ] Rehearse the full demo once as a team (the brief's eight demo items)
-- [ ] Submit your individual peer evaluation (separate from the group submission)
+- [ ] Accept the GitHub invite, clone the repo, follow the README, and confirm the app runs and `python -m pytest -q` passes
+- [ ] Read `docs/DESIGN_CHANGES.md` (where the prototype differs from Assignment 3 and why)
+- [ ] Two or three lines of your own in `portfolio/14-lessons-learned.md`
+- [ ] One team demo rehearsal. Anyone can be asked about any of the eight demo items: login, two roles, one complete workflow, database interaction, authorization, error handling, requirement traceability, one AI problem and its correction
+- [ ] Your individual peer evaluation (submitted separately; required)
+
+## Your build stage
+
+1. **Brief.** Write five to eight sentences on what your stage must do, covering the points under your name, and send it to Shadi. Screenshot it for the prompt log. The result is pushed to your branch. (Or build it yourself with your own AI tool on that branch.)
+2. **Test.** Check out the branch, run `python manage.py reset-db`, then run the tests and the app. Work through the checks under your name and note pass or fail for each. Then try to break it.
+3. **Report.** Add anything wrong to `docs/AI_ISSUES.md` in the same four-part shape as the existing entries. Shadi gets it fixed on the same branch; recheck.
+4. **Merge.** Open a pull request into `main` with your check results in the description, and merge it. Add two or three screenshots under your stage in `portfolio/05-working-application.md`.
+
+## Your portfolio parts
+
+Each file in `portfolio/` already has the headings and tables the brief requires, with a note on what goes in and where the material comes from. Fill it in and commit. Summarise Assignments 1-3; do not paste them.
+
+---
 
 ## Shadi Latif
 
-Build: foundation, then login and roles
-
-- [x] Stage 1: project, database schema, synthetic data, flight status board
-- [ ] Stage 2: own login and role-based access
-  - [ ] Each of the three roles (passenger, dispatcher, crew scheduler) can sign in and lands on its own page
-  - [ ] A wrong password is refused with a message that does not reveal whether the e-mail exists
-  - [ ] Repeated failures lock the account for a while
-  - [ ] A passenger who types a dispatcher or scheduler URL is refused
-
-Portfolio
-
-- [ ] Prompt log (Part 5): trim `docs/PROMPT_LOG.md` to the 8-12 most significant prompts and collect 3-5 screenshots from the team
-- [ ] AI development declaration table (tool, how used, major output, limitation, how verified)
-- [ ] Run instructions: confirm the README steps work on a clean machine
-- [ ] Assemble the final portfolio PDF and the submission bundle; keep a backup copy in Teams
+- [x] Stage 1 Foundation: project, database, synthetic data, flight status board
+- [x] Stage 2 Sign-in and roles. Each check is an automated test in `tests/test_auth.py`:
+  - [x] Each role signs in and lands on its own page
+  - [x] A wrong password and an unknown email get the same message
+  - [x] Five wrong passwords lock the account for 5 minutes
+  - [x] A passenger is refused `/ops` and `/crew`, and the attempt is audited
+  - [x] A passenger cannot open another passenger's booking
+  - [x] A saved copy of the session cookie stops working after sign-out
+- [ ] Run each later stage's brief when its owner sends it, and pass back fixes
+- [ ] `07-ai-development-process.md`: final 8-12 prompts and 3-5 screenshots (needs one screenshot from each stage owner)
+- [ ] `15-ai-declaration.md`: filled in through stage 2; extend as stages merge
+- [x] Run instructions confirmed from a fresh copy of the repo
+- [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
 
 ## Tarek Eltantawy
 
-Build: passenger rebooking workflow
+Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use cases "Receive Disruption Notification" and "Self-Service Rebook".
 
-- [ ] Stage 3: own the passenger workflow
-  - [ ] Dispatcher delays SC101 and every booked passenger gets a notice in their own language within 90 seconds
-  - [ ] An affected passenger sees SC103 and SC105 as alternatives; SC107 (full) cannot be chosen
-  - [ ] Confirming a rebooking moves the booking, updates both flights' seat counts together, and shows a confirmation
-  - [ ] With the reservation system switched to "unavailable", the rebooking shows as pending and is never shown as confirmed
-  - [ ] Two passengers going for the last seat on SC105: exactly one gets it
-
-Portfolio
-
-- [ ] Executive summary and the SkyConnect problem (sections 1-2)
-- [ ] Key requirements: the subset the prototype implements (section 3)
-- [ ] Final architecture and database design, with the editable diagram sources (section 4)
-- [ ] Feedback received and improvements made (Part 1 table, section 13)
+- [ ] Brief. It must cover:
+  - A dispatcher marks a flight delayed (new time, reason) or cancelled
+  - Every passenger on it is notified in their own language, with the cause, within 90 seconds; push first, SMS or email as backup; a failed delivery is recorded and the passenger is not marked as notified
+  - The passenger sees alternatives with live seat counts, picks one and confirms
+  - The seat is rechecked on confirming; the booking is confirmed only when the reservation system confirms it; a boarding pass is issued
+  - What happens when the seat has just gone, and when the reservation system is down or gives no clear answer (pending, never double-booked)
+- [ ] Checks:
+  - [ ] Dispatcher delays SC101 by 90 minutes, reason "Weather": it shows "Delayed" with the new time on the dashboard and the public board
+  - [ ] `lucia.ferrer@example.com` has a notice about SC101 in Spanish with the reason, created under 90 seconds after the delay
+  - [ ] Her options are SC103 (35 seats) and SC105 (1 seat); SC107 is full and cannot be chosen
+  - [ ] She confirms SC103: confirmation and boarding pass shown, "My trips" shows SC103, the dashboard shows SC101 at 57 / 76 and SC103 at 42 / 76
+  - [ ] `avery.collins@example.com` takes the last seat on SC105; `rafael.moura@example.com` then tries SC105, is told it is gone, gets fresh options, and his booking is unchanged
+  - [ ] With the reservation system set to unavailable, a rebooking shows "pending", never "confirmed"
+  - [ ] `jordan.blake@example.com` (SC210, not delayed) gets no notice and no rebooking offer
+- [ ] Problems logged, pull request merged, screenshots added
+- [ ] `01-executive-summary.md`
+- [ ] `02-skyconnect-problem.md`
+- [ ] `03-key-requirements.md`
+- [ ] `04-architecture-and-database.md`, with the editable diagram files in `portfolio/diagrams/`
+- [ ] `13-feedback-and-improvements.md`
 
 ## Mikey Ulleweit
 
-Build: crew rest-conflict workflow
+Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use case "Detect and Resolve Crew Coverage Gap".
 
-- [ ] Stage 4: own the crew workflow
-  - [ ] Delaying SC101 by more than 30 minutes flags its captain's SC402 assignment as a rest conflict
-  - [ ] The crew scheduler sees an alert for it without refreshing by hand more than once
-  - [ ] The replacement list offers only pilots who are rated, available and rested; the three seeded "wrong" captains are excluded for the right reasons
-  - [ ] Assigning a replacement records an event and an audit entry with who, when and why
-  - [ ] An illegal assignment cannot be forced through
-
-Portfolio
-
-- [ ] Implementation traceability matrix (Part 4, section 6)
-- [ ] Design changes and the Architecture Decision Log note, from `docs/DESIGN_CHANGES.md`
-- [ ] Product backlog, 12-15 items (Part 8, section 10)
-- [ ] Sprint plan in 3-week sprints (Part 9, section 11)
+- [ ] Brief. It must cover:
+  - A delay moves the pilots' duty periods, and rest is rechecked before each of their next duties
+  - The rule: at least 10 hours between release from one duty and reporting for the next (prototype ruleset `P117-PROTO-0.1`, a simplified FAA Part 117)
+  - A conflict flags the assignment and alerts the crew scheduler
+  - The scheduler sees only legal replacements (rated, available, rested), picks one and confirms; the choice is rechecked at that moment
+  - The old assignment is marked replaced; an event and an audit record say who, when and why
+  - No legal replacement: the gap stays open and goes to dispatch. An illegal assignment can never be saved
+- [ ] Checks:
+  - [ ] Dispatcher delays SC101 by 20 minutes: no crew alert (the captain still has over 10 hours before SC402)
+  - [ ] Delay of 90 minutes instead: `crew@skyconnect.test` sees an alert that Capt. Elena Marlowe's SC402 assignment has 9 hours of rest and needs 10; the roster shows it as "Conflict"
+  - [ ] Replacements for SC402 captain offer Tomas Ibarra, and exclude Priya Nand (too little rest after SC212), Marcus Oyelaran (not rated on the E175) and Hannah Lindqvist (on leave), each with the reason
+  - [ ] Assigning Tomas Ibarra: SC402 shows him as captain and "Legal", the alert is resolved, the old assignment is marked replaced
+  - [ ] Forcing an illegal choice by editing the form in the browser's developer tools is refused
+  - [ ] The dispatcher's dashboard shows the new SC402 captain
+- [ ] Problems logged, pull request merged, screenshots added
+- [ ] `06-traceability.md` (matrix, design changes, Architecture Decision Log note)
+- [ ] `10-product-backlog.md` (12-15 items for delivering the full system)
+- [ ] `11-sprint-plan.md` (3-week sprints)
 
 ## Tijanni Clarke
 
-Build: security, validation, error handling and the test suite
+Stage 5, hardening and tests (`stage-5-hardening`).
 
-- [ ] Stage 5: own the hardening pass
-  - [ ] Bad input is refused with a clear message: negative or absurd delays, a missing reason, a flight or booking id that was tampered with
-  - [ ] A passenger cannot view or rebook another passenger's booking
-  - [ ] Failures show a friendly error page, never a stack trace
-  - [ ] The eight tests the brief lists, plus one non-functional test, all run and their actual results are recorded
-
-Portfolio
-
-- [ ] Testing table: Test, Requirement, Expected, Actual, Pass/Fail (Part 6, section 8)
-- [ ] AI problems discovered and corrected, at least three, from `docs/AI_ISSUES.md` (Part 7, section 9)
-- [ ] Project timeline (Part 10)
-- [ ] Staffing and budget at $100/hour plus 30% overhead (Part 11, section 12)
+- [ ] Brief. It must cover:
+  - Every form checks its input on the server and says what is wrong (a delay of zero, negative or over a day; a missing reason; an altered flight, booking or pilot id)
+  - Every page checks the user's role and that the record is theirs; every refusal is audited
+  - Every failure ends in a known state with a plain message (reservation system unavailable, notification not delivered, database error); no stack traces
+  - The brief's eight tests as automated tests, plus one non-functional test
+- [ ] Checks. These are the brief's eight tests. Record Expected, Actual and Pass/Fail for each; they go straight into `08-testing.md`:
+  - [ ] 1 Successful login: each role reaches its own page
+  - [ ] 2 Invalid login: a wrong password gets a generic refusal; five in a row lock the account
+  - [ ] 3 Main workflow: delay, notice, rebook, confirmation
+  - [ ] 4 Invalid input: a delay of -10, a blank reason, and letters in the minutes box are each refused and nothing is saved
+  - [ ] 5 Database transaction: a rebooking changes the booking, both seat counts and the rebooking record together; a failed one changes none of them
+  - [ ] 6 Authorization: a passenger is refused `/ops`, `/crew` and another passenger's booking
+  - [ ] 7 Failure condition: reservation system unavailable gives "pending" and a friendly message
+  - [ ] 8 Non-functional (NFR-PERF-01): all 58 passengers on SC101 are notified in under 90 seconds; record the measured time
+- [ ] Problems logged, pull request merged, screenshots added
+- [ ] `08-testing.md`
+- [ ] `09-ai-problems.md` (at least three, from `docs/AI_ISSUES.md`)
+- [ ] `11-timeline.md` (uses Mikey's sprint plan)
+- [ ] `12-staffing-and-budget.md` ($100 an hour, plus 30% overhead)

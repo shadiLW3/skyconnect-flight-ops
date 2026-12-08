@@ -12,6 +12,14 @@ from flask import current_app, g
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
+# Bump whenever schema.sql changes shape. The number is stamped into every
+# database file, so an old file is detected instead of failing mid-request.
+SCHEMA_VERSION = 2
+
+
+class SchemaMismatch(RuntimeError):
+    """The database file was created by a different version of the schema."""
+
 # The single timestamp format stored anywhere in the database. Fixed width
 # and always UTC, so comparing two stored strings compares the two instants.
 TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -101,6 +109,7 @@ def reset_database(path: str, seed: bool = True) -> dict:
     conn = connect(path)
     try:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
         if seed:
             from . import seed as seed_module
 
@@ -111,8 +120,23 @@ def reset_database(path: str, seed: bool = True) -> dict:
 
 
 def ensure_database(path: str) -> bool:
-    """Create and seed the database on first run. Returns True if it did."""
+    """Create and seed the database on first run. Returns True if it did.
+
+    An existing file made by an older schema is never altered or deleted
+    here: the caller gets a SchemaMismatch telling them how to rebuild it.
+    """
     if os.path.exists(path):
+        conn = connect(path)
+        try:
+            found = conn.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            conn.close()
+        if found != SCHEMA_VERSION:
+            raise SchemaMismatch(
+                f"The database at {path} was created by a different version of the app "
+                f"(schema {found}, this code expects {SCHEMA_VERSION}). "
+                "Rebuild it with:  python manage.py reset-db"
+            )
         return False
     reset_database(path, seed=True)
     return True

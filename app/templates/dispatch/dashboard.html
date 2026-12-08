@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Operations · SkyConnect{% endblock %}
+{% block content %}
+<h1>Operations dashboard</h1>
+<p class="lede">Every flight with its aircraft, crew and gate in one view. Times are UTC.</p>
+
+<table class="board">
+  <caption class="visually-hidden">Flights with status, gate, aircraft, crew and load</caption>
+  <thead>
+    <tr>
+      <th scope="col">Flight</th>
+      <th scope="col">Route</th>
+      <th scope="col">Departure</th>
+      <th scope="col">Gate</th>
+      <th scope="col">Status</th>
+      <th scope="col">Aircraft</th>
+      <th scope="col">Crew</th>
+      <th scope="col" class="num">Booked</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for flight in flights %}
+    <tr>
+      <th scope="row">{{ flight.flight_number }}</th>
+      <td>{{ flight.origin }} → {{ flight.destination }}</td>
+      <td>
+        {{ flight.estimated_departure | flight_time }}
+        {% if flight.estimated_departure != flight.scheduled_departure %}
+        <span class="reason">was {{ flight.scheduled_departure | flight_time }}</span>
+        {% endif %}
+      </td>
+      <td>{{ flight.gate or "-" }}</td>
+      <td>
+        <span class="status status-{{ flight.flight_status | lower }}">{{ flight.flight_status | replace("_", " ") | title }}</span>
+        {% if flight.delay_reason %}<span class="reason">{{ flight.delay_reason }}</span>{% endif %}
+      </td>
+      <td>{{ flight.aircraft_type }}</td>
+      <td>
+        {% if flight.captain %}
+        <span class="crew-line">Capt. {{ flight.captain }}
+          <span class="status status-{{ flight.captain_status | lower }}">{{ flight.captain_status | title }}</span></span>
+        {% else %}<span class="status status-conflict">No captain</span>{% endif %}
+        {% if flight.first_officer %}
+        <span class="crew-line">F/O {{ flight.first_officer }}
+          <span class="status status-{{ flight.first_officer_status | lower }}">{{ flight.first_officer_status | title }}</span></span>
+        {% else %}<span class="status status-conflict">No first officer</span>{% endif %}
+      </td>
+      <td class="num">{{ flight.booked }} / {{ flight.seats_total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -7,7 +7,7 @@ import pytest
 from app import db, seed
 
 EXPECTED_TABLES = {
-    "passenger", "crew_member", "app_user", "flight", "ext_seat_inventory",
+    "passenger", "crew_member", "app_user", "user_session", "flight", "ext_seat_inventory",
     "booking_reference", "rebooking", "crew_assignment", "operational_event",
     "notification", "ops_alert", "audit_log",
 }
@@ -90,6 +90,17 @@ def test_transaction_rolls_back_every_change_on_error(conn):
             conn.execute("UPDATE flight SET gate = 'Z99' WHERE flight_number = 'SC101'")
             raise RuntimeError("fail after the first write")
     assert scalar(conn, "SELECT gate FROM flight WHERE flight_number = 'SC101'") == before
+
+
+def test_a_database_from_an_older_schema_is_reported_not_silently_used(tmp_path):
+    path = tmp_path / "old.sqlite3"
+    db.reset_database(str(path), seed=False)
+    connection = db.connect(str(path))
+    connection.execute("PRAGMA user_version = 1")
+    connection.close()
+    with pytest.raises(db.SchemaMismatch, match="reset-db"):
+        db.ensure_database(str(path))
+    assert path.exists()  # the old file is left alone for the user to deal with
 
 
 # -------------------------------------------------------------------- seed

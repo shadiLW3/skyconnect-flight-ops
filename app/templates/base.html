@@ -7,12 +7,33 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="{{ url_for('board.flight_board') }}">SkyConnect <span>Flight Operations</span></a>
-    <span class="station">Miami hub pilot · synthetic data</span>
+    <nav class="site-nav" aria-label="Main">
+      <a href="{{ url_for('board.flight_board') }}">Flight status</a>
+      {% if g.user %}
+        <a href="{{ url_for(ROLE_HOME[g.user.role]) }}">
+          {%- if g.user.role == 'PASSENGER' %}My trips{% elif g.user.role == 'DISPATCHER' %}Operations{% else %}Crew roster{% endif -%}
+        </a>
+        <span class="who">{{ g.user.display_name }} <span class="role-tag">{{ ROLE_LABEL[g.user.role] }}</span></span>
+        <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="link-button">Sign out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+      {% endif %}
+    </nav>
   </header>
-  <main>
+  <main id="main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
     {% block content %}{% endblock %}
   </main>
+  <footer class="site-footer">Miami hub pilot prototype · all data is synthetic</footer>
 </body>
 </html>

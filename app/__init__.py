@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from datetime import timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -43,6 +44,19 @@ def create_app(test_config: Optional[dict] = None) -> Flask:
         DATABASE=os.path.join(app.instance_path, "skyconnect.sqlite3"),
         SECRET_KEY=None,
         INIT_DATABASE=True,  # create and seed the database file on first run
+        # Sign-in policy
+        MAX_FAILED_LOGINS=5,       # consecutive wrong passwords before a lock
+        LOCKOUT_MINUTES=5,
+        SESSION_IDLE_MINUTES=30,   # signed out after this long without a request
+        # Session cookie: not readable by scripts, not sent on cross-site posts.
+        SESSION_COOKIE_NAME="skyconnect_session",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        # The demo runs on http://127.0.0.1, where a Secure cookie would not
+        # be sent by every browser. Set SKYCONNECT_HTTPS=1 behind HTTPS.
+        SESSION_COOKIE_SECURE=os.environ.get("SKYCONNECT_HTTPS") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        MAX_CONTENT_LENGTH=64 * 1024,  # no form here needs more than this
     )
     if test_config:
         app.config.update(test_config)
@@ -54,7 +68,11 @@ def create_app(test_config: Optional[dict] = None) -> Flask:
         db.ensure_database(app.config["DATABASE"])
     app.add_template_filter(_format_time, "flight_time")
 
-    from . import board
+    from . import auth, board, crew, dispatch, passenger, security
 
-    app.register_blueprint(board.bp)
+    security.init_app(app)
+    app.jinja_env.globals["ROLE_HOME"] = auth.ROLE_HOME
+    app.jinja_env.globals["ROLE_LABEL"] = auth.ROLE_LABEL
+    for blueprint in (auth.bp, board.bp, passenger.bp, dispatch.bp, crew.bp):
+        app.register_blueprint(blueprint)
     return app

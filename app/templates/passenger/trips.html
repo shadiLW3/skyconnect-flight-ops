@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My trips · SkyConnect{% endblock %}
+{% block content %}
+<h1>My trips</h1>
+<p class="lede">Signed in as {{ g.user.display_name }}. Times are UTC.</p>
+
+{% if bookings %}
+<ul class="trip-list">
+  {% for booking in bookings %}
+  <li class="card trip">
+    <div class="trip-head">
+      <h2>{{ booking.flight_number }} · {{ booking.origin }} → {{ booking.destination }}</h2>
+      <span class="status status-{{ booking.flight_status | lower }}">{{ booking.flight_status | replace("_", " ") | title }}</span>
+    </div>
+    <dl class="facts">
+      <div><dt>Departs</dt><dd>{{ booking.estimated_departure | flight_time }}</dd></div>
+      <div><dt>Gate</dt><dd>{{ booking.gate or "-" }}</dd></div>
+      <div><dt>Booking reference</dt><dd>{{ booking.external_booking_ref }}</dd></div>
+    </dl>
+    {% if booking.delay_reason %}<p class="reason">{{ booking.delay_reason }}</p>{% endif %}
+    <p><a href="{{ url_for('passenger.booking', booking_id=booking.booking_id) }}">View booking</a></p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">You have no upcoming trips.</p>
+{% endif %}
+{% endblock %}
