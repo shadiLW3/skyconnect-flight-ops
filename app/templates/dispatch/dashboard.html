@@ -16,6 +16,7 @@
       <th scope="col">Aircraft</th>
       <th scope="col">Crew</th>
       <th scope="col" class="num">Booked</th>
+      <th scope="col">Disruption</th>
     </tr>
   </thead>
   <tbody>
@@ -46,6 +47,20 @@
         {% else %}<span class="status status-conflict">No first officer</span>{% endif %}
       </td>
       <td class="num">{{ flight.booked }} / {{ flight.seats_total }}</td>
+      <td>
+        {% if flight.flight_status in ("ON_TIME", "DELAYED") %}
+        <details>
+          <summary>Update {{ flight.flight_number }}</summary>
+          <form method="post" action="{{ url_for('dispatch.disrupt', flight_id=flight.flight_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Delay minutes after schedule <input type="number" name="minutes" min="1" max="1440"></label>
+            <label>Reason <input name="reason" required maxlength="160" placeholder="Weather"></label>
+            <button name="status" value="DELAYED">Delay</button>
+            <button name="status" value="CANCELLED">Cancel flight</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>
