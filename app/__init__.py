@@ -1,0 +1,60 @@
+"""SkyConnect Smart Flight Operations prototype: application factory."""
+from __future__ import annotations
+
+import os
+import secrets
+from pathlib import Path
+from typing import Optional
+
+from flask import Flask
+
+from . import db
+
+
+def _load_or_create_secret_key(instance_path: str) -> str:
+    """Session-signing key, generated once per install.
+
+    It lives in the instance folder, which is not committed, so no secret is
+    ever hard-coded in the source.
+    """
+    key_file = Path(instance_path) / "secret_key"
+    if key_file.exists():
+        return key_file.read_text(encoding="utf-8").strip()
+    key = secrets.token_hex(32)
+    key_file.write_text(key, encoding="utf-8")
+    try:
+        os.chmod(key_file, 0o600)
+    except OSError:
+        pass  # Windows: permissions are managed differently
+    return key
+
+
+def _format_time(value: Optional[str]) -> str:
+    """Stored UTC timestamp -> '07 Dec 22:00 UTC' for display."""
+    if not value:
+        return "-"
+    return db.from_ts(value).strftime("%d %b %H:%M UTC")
+
+
+def create_app(test_config: Optional[dict] = None) -> Flask:
+    app = Flask(__name__, instance_relative_config=True)
+    os.makedirs(app.instance_path, exist_ok=True)
+    app.config.from_mapping(
+        DATABASE=os.path.join(app.instance_path, "skyconnect.sqlite3"),
+        SECRET_KEY=None,
+        INIT_DATABASE=True,  # create and seed the database file on first run
+    )
+    if test_config:
+        app.config.update(test_config)
+    if not app.config["SECRET_KEY"]:
+        app.config["SECRET_KEY"] = _load_or_create_secret_key(app.instance_path)
+
+    db.init_app(app)
+    if app.config["INIT_DATABASE"]:
+        db.ensure_database(app.config["DATABASE"])
+    app.add_template_filter(_format_time, "flight_time")
+
+    from . import board
+
+    app.register_blueprint(board.bp)
+    return app

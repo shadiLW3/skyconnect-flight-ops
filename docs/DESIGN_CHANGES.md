@@ -1,0 +1,17 @@
+# Design changes from Assignment 3
+
+Final brief, Part 4: where the prototype departs from the Assignment 3 architecture and database design, in the form Original Design → Problem Encountered → Change Made → Reason.
+
+The prototype keeps the Assignment 3 structure (layered client/server, one module per domain service, events written through a transactional outbox, an adapter in front of the reservation system, a relational ACID store, an append-only audit trail). The changes below are what it takes to run that on one laptop.
+
+| # | Original design (A3) | Problem encountered | Change made | Reason | Status |
+|---|---|---|---|---|---|
+| 1 | Managed PostgreSQL, multi-AZ (AD-04) | Every teammate's laptop and the demo machine would need a Postgres server installed and running; cloud deployment is not required | SQLite file database with the same relational schema, constraints and ACID transactions. UUID columns are stored as TEXT and TIMESTAMPTZ as UTC ISO-8601 TEXT | Zero setup and nothing to fail at demo time. The schema is plain SQL and maps back to PostgreSQL. Decided by the team on 7 Dec 2026 | Done |
+| 2 | Six containerised domain services on managed Kubernetes behind an API gateway (AD-01, AD-05) | Running a cluster locally adds operations work that demonstrates nothing about the workflow | One Flask application with one module per domain service; the gateway's job (authentication, role check, routing) is done in one place before any service code runs | Keeps the service boundaries from A3 visible in the code without the infrastructure | Stage 1: single app. Service modules arrive with stages 2-4 |
+| 3 | Sabre / Amadeus reached through a reservation adapter; they stay authoritative for inventory (A1, AD-03) | No access to a real reservation system | `ext_seat_inventory` table that stands in for the external system. Only the reservation adapter will touch it | Preserves the rule that a rebooking is confirmed only when the reservation system confirms it | Table done; adapter in stage 3 |
+| 4 | Durable Kafka-compatible event broker (AD-02) | A broker is another server to run locally | `operational_event` table used as both event log and transactional outbox, with an in-process relay delivering to subscribers | Same guarantees the design relies on (event saved in the same transaction as the change, ordered per record, duplicate-safe) at laptop scale | Table done; relay in stage 3 |
+| 5 | Redis read models for status and dashboards (AD-04) | No load that needs a cache in a single-user demo | Left out; reads go straight to the database | Removes a server without changing behaviour | Done |
+| 6 | Staff single sign-on with MFA, separate customer identity service, OAuth 2.0 (AD-07) | No identity provider available | Local accounts with salted password hashes, server-side sessions and role-based access | Demonstrates authentication and authorisation without an external dependency | Stage 2 |
+| 7 | Push, SMS and e-mail through external providers | No provider accounts; synthetic data must not message real people | In-app notification inbox recording channel, language, delivery status and timing | Lets the 90-second requirement be measured without sending anything | Stage 3 |
+
+None of these changes the architecture style or the database type chosen in the Architecture Decision Log, so the log needs a prototype note on AD-04 (SQLite standing in for PostgreSQL) rather than a new decision.

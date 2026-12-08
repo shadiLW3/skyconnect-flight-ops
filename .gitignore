@@ -1,0 +1,14 @@
+# Local database and session key: generated on first run, never committed
+instance/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
