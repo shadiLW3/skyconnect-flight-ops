@@ -1,0 +1,30 @@
+flowchart TB
+    Browser["Browser · public board and role workspaces"]
+    Browser --> Identity
+    subgraph Flask["Single Flask application"]
+        Identity["Routing, identity and security · auth.py / security.py"]
+        Identity --> Board["Board"]
+        Identity --> Passenger["Passenger portal"]
+        Identity --> Dispatch["Dispatch"]
+        Identity --> Crew["Crew roster"]
+        Passenger --> Rebooking["Rebooking orchestrator"]
+        Rebooking --> Adapter["Reservation adapter"]
+        Dispatch --> Disruption["Disruption service"]
+        Disruption --> Delivery["Simulated push / SMS / email"]
+    end
+    subgraph SQL["SQLite"]
+        Data["Flights, bookings, crew, sessions and audit"]
+        Events["Operational events and transactional outbox"]
+        Notices["Notification delivery records"]
+        Inventory["Reservation-system stand-in · ext_seat_inventory"]
+    end
+    Board --> Data
+    Crew --> Data
+    Passenger --> Data
+    Passenger --> Notices
+    Disruption --> Data
+    Disruption --> Events
+    Delivery --> Notices
+    Rebooking --> Data
+    Rebooking --> Events
+    Adapter --> Inventory
