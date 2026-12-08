@@ -54,26 +54,27 @@ Each file in `portfolio/` already has the headings and tables the brief requires
 
 Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use cases "Receive Disruption Notification" and "Self-Service Rebook".
 
-- [ ] Brief. It must cover:
+- [x] Brief. It must cover:
   - A dispatcher marks a flight delayed (new time, reason) or cancelled
   - Every passenger on it is notified in their own language, with the cause, within 90 seconds; push first, SMS or email as backup; a failed delivery is recorded and the passenger is not marked as notified
   - The passenger sees alternatives with live seat counts, picks one and confirms
   - The seat is rechecked on confirming; the booking is confirmed only when the reservation system confirms it; a boarding pass is issued
   - What happens when the seat has just gone, and when the reservation system is down or gives no clear answer (pending, never double-booked)
-- [ ] Checks:
-  - [ ] Dispatcher delays SC101 by 90 minutes, reason "Weather": it shows "Delayed" with the new time on the dashboard and the public board
-  - [ ] `lucia.ferrer@example.com` has a notice about SC101 in Spanish with the reason, created under 90 seconds after the delay
-  - [ ] Her options are SC103 (35 seats) and SC105 (1 seat); SC107 is full and cannot be chosen
-  - [ ] She confirms SC103: confirmation and boarding pass shown, "My trips" shows SC103, the dashboard shows SC101 at 57 / 76 and SC103 at 42 / 76
-  - [ ] `avery.collins@example.com` takes the last seat on SC105; `rafael.moura@example.com` then tries SC105, is told it is gone, gets fresh options, and his booking is unchanged
-  - [ ] With the reservation system set to unavailable, a rebooking shows "pending", never "confirmed"
-  - [ ] `jordan.blake@example.com` (SC210, not delayed) gets no notice and no rebooking offer
-- [ ] Problems logged, pull request merged, screenshots added
-- [ ] `01-executive-summary.md`
-- [ ] `02-skyconnect-problem.md`
-- [ ] `03-key-requirements.md`
-- [ ] `04-architecture-and-database.md`, with the editable diagram files in `portfolio/diagrams/`
-- [ ] `13-feedback-and-improvements.md`
+- [x] Checks:
+  - [x] Dispatcher delays SC101 by 90 minutes, reason "Weather": it shows "Delayed" with the new time on the dashboard and the public board
+  - [x] `lucia.ferrer@example.com` has a notice about SC101 in Spanish with the reason, created under 90 seconds after the delay
+  - [x] Her options are SC103 (35 seats) and SC105 (1 seat); SC107 is full and cannot be chosen
+  - [x] She confirms SC103: confirmation and boarding pass shown, "My trips" shows SC103, the dashboard shows SC101 at 57 / 76 and SC103 at 42 / 76
+  - [x] `avery.collins@example.com` takes the last seat on SC105; `rafael.moura@example.com` then tries SC105, is told it is gone, gets fresh options, and his booking is unchanged
+  - [x] With the reservation system set to unavailable, a rebooking shows "pending", never "confirmed"
+  - [x] `jordan.blake@example.com` (SC210, not delayed) gets no notice and no rebooking offer
+- [x] Screenshots added to section 5 and [acceptance checks recorded](STAGE_3_RESULTS.md)
+- [ ] Pull request opened and merged
+- [x] `01-executive-summary.md`
+- [x] `02-skyconnect-problem.md`
+- [x] `03-key-requirements.md`
+- [x] `04-architecture-and-database.md`, with the editable diagram files in `portfolio/diagrams/`
+- [x] `13-feedback-and-improvements.md`
 
 ## Mikey Ulleweit
 
