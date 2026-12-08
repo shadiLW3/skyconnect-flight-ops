@@ -44,13 +44,15 @@ python -m pytest -q
 
 ## What works so far
 
-| Stage | Status |
-|---|---|
-| 1. Foundation: project, database schema, synthetic data, flight status board | Done |
-| 2. Login and role-based access (passenger, dispatcher, crew scheduler) | Next |
-| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Planned |
-| 4. Crew rest-conflict workflow | Planned |
-| 5. Security, validation and error-handling pass; test evidence | Planned |
+| Stage | Owner | Status |
+|---|---|---|
+| 1. Foundation: project, database schema, synthetic data, flight status board | Shadi | Done |
+| 2. Login and role-based access (passenger, dispatcher, crew scheduler) | Shadi | Next |
+| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Planned |
+| 4. Crew rest-conflict workflow | Mikey | Planned |
+| 5. Security, validation and error-handling pass; test evidence | Tijanni | Planned |
+
+Each stage lands as a branch that its owner reviews, runs and merges. The full split, including portfolio parts and what each owner should check, is in [`docs/TEAM_CHECKLIST.md`](docs/TEAM_CHECKLIST.md).
 
 Demo sign-in accounts already exist in the database (see `DEMO_STAFF` and `DEMO_PASSENGERS` in `app/seed.py`); the login page arrives in stage 2.
 
@@ -68,6 +70,7 @@ app/
   templates/, static/
 tests/              pytest suite
 docs/
+  TEAM_CHECKLIST.md who owns which stage and portfolio part, with checkboxes
   PROMPT_LOG.md     prompts used to build the app (final brief, Part 5)
   DESIGN_CHANGES.md where the prototype departs from Assignment 3 and why (Part 4)
   AI_ISSUES.md      problems found in AI-generated output and how they were fixed (Part 7)
