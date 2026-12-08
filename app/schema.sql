@@ -55,6 +55,22 @@ CREATE TABLE app_user (
     CHECK ((role = 'PASSENGER') = (passenger_id IS NOT NULL))
 );
 
+-- Server-side record of each sign-in. The browser cookie holds only a random
+-- key; this table holds its SHA-256, so the database never contains a value
+-- that could be replayed as a cookie. Signing out (or the idle timeout) ends
+-- the row, and an ended session is refused even if a copy of the cookie
+-- still exists somewhere.
+CREATE TABLE user_session (
+    session_key_hash TEXT PRIMARY KEY,
+    user_id          TEXT NOT NULL REFERENCES app_user (user_id),
+    created_at       TEXT NOT NULL,
+    last_seen_at     TEXT NOT NULL,
+    ended_at         TEXT,
+    end_reason       TEXT CHECK (end_reason IN ('SIGNED_OUT', 'IDLE_TIMEOUT')),
+    CHECK ((ended_at IS NULL) = (end_reason IS NULL))
+);
+CREATE INDEX ix_session_user ON user_session (user_id, ended_at);
+
 -- --------------------------------------------------------------- flights
 
 CREATE TABLE flight (

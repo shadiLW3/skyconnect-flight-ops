@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Crew roster · SkyConnect{% endblock %}
+{% block content %}
+<h1>Crew roster</h1>
+<p class="lede">Active assignments with duty times and rest-compliance status. Times are UTC.</p>
+
+<table class="board">
+  <caption class="visually-hidden">Active crew assignments</caption>
+  <thead>
+    <tr>
+      <th scope="col">Flight</th>
+      <th scope="col">Route</th>
+      <th scope="col">Pilot</th>
+      <th scope="col">Seat</th>
+      <th scope="col">Duty starts</th>
+      <th scope="col">Duty ends</th>
+      <th scope="col">Compliance</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for a in assignments %}
+    <tr>
+      <th scope="row">{{ a.flight_number }}</th>
+      <td>{{ a.origin }} → {{ a.destination }}</td>
+      <td>{{ a.full_name }} <span class="reason">{{ a.qualification }} · based {{ a.base_station }}</span></td>
+      <td>{{ a.assigned_role | replace("_", " ") | title }}</td>
+      <td>{{ a.duty_start | flight_time }}</td>
+      <td>{{ a.duty_end | flight_time }}</td>
+      <td>
+        <span class="status status-{{ a.compliance_status | lower }}">{{ a.compliance_status | title }}</span>
+        <span class="reason">ruleset {{ a.ruleset_version }}</span>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Unassigned pilots</h2>
+{% if reserves %}
+<table class="board">
+  <caption class="visually-hidden">Pilots with no active assignment</caption>
+  <thead>
+    <tr>
+      <th scope="col">Pilot</th>
+      <th scope="col">Rank</th>
+      <th scope="col">Rated on</th>
+      <th scope="col">Base</th>
+      <th scope="col">Availability</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for pilot in reserves %}
+    <tr>
+      <th scope="row">{{ pilot.full_name }}</th>
+      <td>{{ pilot.crew_role | replace("_", " ") | title }}</td>
+      <td>{{ pilot.qualification }}</td>
+      <td>{{ pilot.base_station }}</td>
+      <td>{{ pilot.availability | replace("_", " ") | title }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Every pilot has an active assignment.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.external_booking_ref }} · SkyConnect{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('passenger.trips') }}">← My trips</a></p>
+<section class="card">
+  <div class="trip-head">
+    <h1>{{ booking.flight_number }} · {{ booking.origin }} → {{ booking.destination }}</h1>
+    <span class="status status-{{ booking.flight_status | lower }}">{{ booking.flight_status | replace("_", " ") | title }}</span>
+  </div>
+  {% if booking.delay_reason %}<p class="reason">{{ booking.delay_reason }}</p>{% endif %}
+  <dl class="facts">
+    <div><dt>Booking reference</dt><dd>{{ booking.external_booking_ref }}</dd></div>
+    <div><dt>Booking status</dt><dd>{{ booking.booking_status | title }}</dd></div>
+    <div><dt>Gate</dt><dd>{{ booking.gate or "-" }}</dd></div>
+    <div><dt>Scheduled departure</dt><dd>{{ booking.scheduled_departure | flight_time }}</dd></div>
+    <div><dt>Estimated departure</dt><dd>{{ booking.estimated_departure | flight_time }}</dd></div>
+    <div><dt>Estimated arrival</dt><dd>{{ booking.estimated_arrival | flight_time }}</dd></div>
+  </dl>
+</section>
+{% endblock %}
