@@ -8,6 +8,8 @@ Owners: everyone · Length: two or three lines each
 
 ## Tarek
 
+The last-seat scenario shows how an accurate seat count can become stale before a passenger confirms. Checking and updating inventory together protects both bookings. For a future integration, I would test an ambiguous reservation response before connecting the live provider.
+
 ## Mikey
 
 ## Tijanni

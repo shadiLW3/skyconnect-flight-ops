@@ -1,10 +1,9 @@
 # 2. The SkyConnect problem
 
-Owner: Tarek · Length: half a page · Source: Assignment 1, section 5.1 (project charter) and the stakeholder rationale column
+SkyConnect’s on-time performance is 67% against an 82% industry benchmark, and customer satisfaction is 6.8 out of 10. Complaints about flight status communication and rebooking increased 31%. Crew scheduling faces about eight coverage gaps per week, and two FAA rest violations were flagged in one quarter.
 
-*Cover, in this order:*
+Dispatch, crew scheduling, gates, baggage and reservations operate on separate systems. When dispatch records a delay, the downstream effects can include too little crew rest, a missed passenger connection and a late notification. Staff have to reconcile those changes across systems while passengers wait for updated instructions.
 
-- *The measured problem: on-time performance 67% against an 82% industry benchmark; customer satisfaction 6.8 out of 10; complaints about flight-status communication and rebooking up 31%; about 8 crew coverage gaps a week; two FAA rest violations flagged in a quarter.*
-- *The cause: dispatch, crew scheduling, gates, baggage and reservations run on separate systems, so a delay in one becomes a crew-rest conflict, a missed connection and a late passenger notice in the others.*
-- *The targets from the charter: 85% on-time, 8.5 out of 10 satisfaction, 30% fewer involuntary denied boardings.*
-- *One sentence on which part of this the prototype demonstrates.*
+The Assignment 1 charter targets 85% on-time performance, customer satisfaction of 8.5 out of 10 and 30% fewer involuntary denied boardings. The prototype shows how dispatch and the passenger portal can share one disruption record so passengers receive a timely notice and can rebook using current seat availability.
+
+*Source: Assignment 1, project charter and stakeholder rationale.*
