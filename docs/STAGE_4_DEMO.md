@@ -34,7 +34,7 @@ Open <http://127.0.0.1:8001>. Use a separate browser profile or private window f
 ## Demonstration script
 
 1. Sign in as `dispatch@skyconnect.test` using the synthetic dispatcher password in `app/seed.py`. Open **Operations**.
-2. In the SC101 row, open **Update SC101**, enter **90** minutes and reason **Weather**, and select **Delay**. Point out the revised departure and the local passenger notification result.
+2. In the SC101 row, open **Update SC101**, enter **90** minutes and reason **Weather**, and select **Delay flight**. Point out the revised departure and the local passenger notification result.
 3. In the separate scheduler session, sign in as `crew@skyconnect.test` using the synthetic scheduler password.
 4. In **Crew roster**, show Elena Marlowe’s SC402 captain conflict. Compare **9 hours actual** with **10 hours required** and open **Review replacements**.
 5. Show Tomas Ibarra as the only selectable pilot. Priya Nand has 4 hours of rest after SC212, Marcus Oyelaran is rated on the A220 while SC402 requires the E175, and Hannah Lindqvist is on leave.

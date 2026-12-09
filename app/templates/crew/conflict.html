@@ -1,42 +1,57 @@
 {% extends "base.html" %}
+{% from "_macros.html" import route %}
 {% block title %}Review crew conflict · SkyConnect{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('crew.roster') }}">← Crew roster</a></p>
-<section class="card" aria-labelledby="conflict-title">
-  <div class="trip-head">
-    <h1 id="conflict-title">{{ target.flight_number }} · {{ target.origin }} → {{ target.destination }}</h1>
-    <span class="status status-conflict">Open conflict</span>
+<a class="backlink" href="{{ url_for('crew.roster') }}"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Crew roster</a>
+
+<div class="booking-head">
+  <div>
+    <h1 id="conflict-title">Replace the {{ target.assigned_role | replace('_', ' ') | lower }} on <span class="flight-no">{{ target.flight_number }}</span></h1>
+    {{ route(target.origin, target.destination, large=True) }}
   </div>
+  <span class="status status-conflict">Open conflict</span>
+</div>
+
+<section class="conflict-card" aria-labelledby="conflict-title">
+  <p class="crew-conflict-reason"><strong>{{ target.message }}</strong></p>
   <dl class="facts">
     <div><dt>Original pilot</dt><dd>{{ target.full_name }}</dd></div>
     <div><dt>Seat</dt><dd>{{ target.assigned_role | replace('_', ' ') | title }}</dd></div>
-    <div><dt>Aircraft</dt><dd>{{ target.aircraft_type }}</dd></div>
+    <div><dt>Aircraft</dt><dd class="mono">{{ target.aircraft_type }}</dd></div>
     <div><dt>Prototype ruleset</dt><dd>{{ target.ruleset_version }}</dd></div>
   </dl>
-  <p class="notice notice-error crew-conflict-reason">{{ target.message }}</p>
+  {% with item = summary %}{% include "crew/_restbar.html" %}{% endwith %}
+</section>
+
+<section class="panel review-panel" aria-labelledby="eligible-title">
+  <h2 id="eligible-title">Eligible replacements</h2>
   {% if eligible %}
+  <p class="muted">Rated on the {{ target.aircraft_type }}, available, and rested enough on both sides of this duty. Your choice is checked again when you confirm.</p>
   <form class="crew-replacement" method="post" action="{{ url_for('crew.replace_crew', alert_id=target.alert_id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="assignment_version" value="{{ revision[0] }}">
     <input type="hidden" name="flight_version" value="{{ revision[1] }}">
     <input type="hidden" name="event_id" value="{{ revision[2] }}">
-    <fieldset>
-      <legend>Eligible replacements</legend>
+    <fieldset class="choices candidate-list">
+      <legend class="visually-hidden">Eligible replacements</legend>
       {% for pilot in eligible %}
-      <label><input type="radio" name="candidate_id" value="{{ pilot.crew_id }}" required> {{ pilot.full_name }}</label>
+      <label class="choice"><input type="radio" name="candidate_id" value="{{ pilot.crew_id }}" required> <span class="candidate-name">{{ pilot.full_name }}</span><span class="status status-legal">Legal</span></label>
       {% endfor %}
     </fieldset>
-    <button class="button" type="submit">Confirm replacement</button>
+    <div class="actions"><button class="button" type="submit">Confirm replacement</button></div>
   </form>
   {% else %}
-  <p class="notice notice-info">No eligible replacements are available. This conflict remains open.</p>
+  <div class="callout">
+    <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+    <p><strong>No eligible replacements are available.</strong> This conflict remains open, and dispatch has been told about the coverage gap.</p>
+  </div>
   {% endif %}
 </section>
 
 {% if candidates | length > eligible | length %}
 <section aria-labelledby="ineligible-pilots">
   <h2 id="ineligible-pilots">Ineligible pilots</h2>
-  <dl class="crew-ineligible">
+  <dl class="ineligible">
     {% for pilot in candidates if not pilot.eligible %}
     <div>
       <dt>{{ pilot.full_name }}</dt>

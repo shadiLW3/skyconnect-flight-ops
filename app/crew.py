@@ -22,7 +22,8 @@ def _conflict_summary(target, at):
     if actual is not None and required is not None:
         rest = f"Report {duration_text(-actual)} before release" if actual < 0 else duration_text(actual)
         required = duration_text(required)
-    return dict(target, actual_rest=rest, required_rest=required, actionable=crew_rest.actionable(target, at))
+    return dict(target, actual_rest=rest, required_rest=required, actionable=crew_rest.actionable(target, at),
+                rest_seconds=actual, required_seconds=evidence.get("required_rest_seconds"))
 
 
 @bp.get("")
@@ -70,6 +71,7 @@ def review_conflict(alert_id):
 
     candidates = evaluate_candidates(conn, target)
     return render_template("crew/conflict.html", target=target, revision=crew_rest.review_revision(target),
+                           summary=_conflict_summary(target, now_ts()),
                            candidates=candidates, eligible=[pilot for pilot in candidates if pilot.eligible])
 
 

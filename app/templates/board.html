@@ -1,41 +1,57 @@
 {% extends "base.html" %}
+{% from "_macros.html" import route %}
 {% block title %}Flight status · SkyConnect{% endblock %}
 {% block content %}
-<h1>Flight status</h1>
-<p class="lede">Live from the operations database. Times are UTC.</p>
+<div class="page-head">
+  <div>
+    <h1>Flight status</h1>
+    <p class="lede">Every SkyConnect flight in the Miami hub pilot, straight from operations. Times are UTC.</p>
+  </div>
+</div>
 
 {% if flights %}
-<table class="board">
-  <caption class="visually-hidden">Departures with status, gate and seats available</caption>
-  <thead>
-    <tr>
-      <th scope="col">Flight</th>
-      <th scope="col">Route</th>
-      <th scope="col">Scheduled</th>
-      <th scope="col">Estimated</th>
-      <th scope="col">Gate</th>
-      <th scope="col">Status</th>
-      <th scope="col" class="num">Seats left</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for flight in flights %}
-    <tr>
-      <th scope="row">{{ flight.flight_number }}</th>
-      <td>{{ flight.origin }} → {{ flight.destination }}</td>
-      <td>{{ flight.scheduled_departure | flight_time }}</td>
-      <td>{{ flight.estimated_departure | flight_time }}</td>
-      <td>{{ flight.gate or "-" }}</td>
-      <td>
-        <span class="status status-{{ flight.flight_status | lower }}">{{ flight.flight_status | replace("_", " ") | title }}</span>
-        {% if flight.delay_reason %}<span class="reason">{{ flight.delay_reason }}</span>{% endif %}
-      </td>
-      <td class="num">{{ flight.seats_available }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<section class="fids" aria-labelledby="fids-title">
+  <div class="fids-head">
+    <h2 class="fids-title" id="fids-title"><svg class="icon icon-solid" aria-hidden="true"><use href="#i-depart"/></svg>Departures</h2>
+    <p class="fids-clock">Updated {{ updated | day }} {{ updated | clock }} UTC</p>
+  </div>
+  <table class="stack">
+    <caption class="visually-hidden">Departures with time, gate, status and seats left</caption>
+    <thead>
+      <tr>
+        <th scope="col">Flight</th>
+        <th scope="col">Route</th>
+        <th scope="col">Departs</th>
+        <th scope="col">Gate</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="num">Seats left</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for flight in flights %}
+      {% set changed = flight.estimated_departure != flight.scheduled_departure %}
+      <tr>
+        <th scope="row"><span class="flight-no">{{ flight.flight_number }}</span></th>
+        <td data-label="Route">{{ route(flight.origin, flight.destination) }}</td>
+        <td data-label="Departs">
+          <span class="time">{{ flight.estimated_departure | flight_time }}</span>
+          {% if changed %}<span class="time-was">was {{ flight.scheduled_departure | clock }}</span>{% endif %}
+        </td>
+        <td data-label="Gate"><span class="gate">{{ flight.gate or "-" }}</span></td>
+        <td data-label="Status">
+          <span class="fids-remark remark-{{ flight.flight_status | lower }}">{{ flight.flight_status | replace("_", " ") | capitalize }}</span>
+          {% if flight.delay_reason %}<span class="reason">{{ flight.delay_reason }}</span>{% endif %}
+        </td>
+        <td data-label="Seats left" class="num{% if flight.seats_available == 0 %} seats-none{% elif flight.seats_available <= 3 %} seats-low{% endif %}">
+          {{- "Full" if flight.seats_available == 0 else flight.seats_available -}}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<p class="board-note">Booked passengers hear about any delay or cancellation in their own language, by push, SMS or e-mail.</p>
 {% else %}
-<p class="empty">No flights are loaded. Run <code>python manage.py reset-db</code> to load the demo schedule.</p>
+<p class="empty">No flights are loaded. Run <code>manage reset-db</code> from the project folder to load the demo schedule.</p>
 {% endif %}
 {% endblock %}

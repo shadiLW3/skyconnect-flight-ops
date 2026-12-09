@@ -1,77 +1,114 @@
 {% extends "base.html" %}
+{% from "_macros.html" import route, status, departure %}
 {% block title %}Operations · SkyConnect{% endblock %}
 {% block content %}
-<h1>Operations dashboard</h1>
-<p class="lede">Every flight with its aircraft, crew and gate in one view. Times are UTC.</p>
+{% set totals = namespace(delayed=0, cancelled=0, conflicts=0, affected=0) %}
+{% for f in flights %}
+  {% if f.flight_status == "DELAYED" %}{% set totals.delayed = totals.delayed + 1 %}{% set totals.affected = totals.affected + f.booked %}{% endif %}
+  {% if f.flight_status == "CANCELLED" %}{% set totals.cancelled = totals.cancelled + 1 %}{% set totals.affected = totals.affected + f.booked %}{% endif %}
+  {% if f.flight_status in ("ON_TIME", "DELAYED") and ("CONFLICT" in (f.captain_status, f.first_officer_status) or not f.captain or not f.first_officer) %}{% set totals.conflicts = totals.conflicts + 1 %}{% endif %}
+{% endfor %}
+
+<div class="page-head">
+  <div>
+    <h1>Operations dashboard</h1>
+    <p class="lede">Every flight with its aircraft, crew and gate in one view. Times are UTC.</p>
+  </div>
+</div>
+
+<ul class="overview" aria-label="Today at a glance">
+  <li><strong>{{ flights | length }}</strong> flights</li>
+  <li{% if totals.delayed %} class="is-warn"{% endif %}><strong>{{ totals.delayed }}</strong> delayed</li>
+  <li{% if totals.cancelled %} class="is-bad"{% endif %}><strong>{{ totals.cancelled }}</strong> cancelled</li>
+  <li{% if totals.conflicts %} class="is-bad"{% endif %}><strong>{{ totals.conflicts }}</strong> with a crew problem</li>
+  <li{% if totals.affected %} class="is-warn"{% endif %}><strong>{{ totals.affected }}</strong> passengers on changed flights</li>
+</ul>
 
 {% if crew_gaps %}
-<section class="notice notice-error">
-  <h2>Open crew coverage gaps</h2>
-  <ul>
-    {% for gap in crew_gaps %}<li>{{ gap.message }}</li>{% endfor %}
-  </ul>
+<section class="notice notice-error flashes-inline" aria-labelledby="gaps-title">
+  <div>
+    <h2 id="gaps-title">Open crew coverage gaps</h2>
+    <ul>
+      {% for gap in crew_gaps %}<li>{{ gap.message }}</li>{% endfor %}
+    </ul>
+  </div>
 </section>
 {% endif %}
 
-<table class="board">
-  <caption class="visually-hidden">Flights with status, gate, aircraft, crew and load</caption>
-  <thead>
-    <tr>
-      <th scope="col">Flight</th>
-      <th scope="col">Route</th>
-      <th scope="col">Departure</th>
-      <th scope="col">Gate</th>
-      <th scope="col">Status</th>
-      <th scope="col">Aircraft</th>
-      <th scope="col">Crew</th>
-      <th scope="col" class="num">Booked</th>
-      <th scope="col">Disruption</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for flight in flights %}
-    <tr>
-      <th scope="row">{{ flight.flight_number }}</th>
-      <td>{{ flight.origin }} → {{ flight.destination }}</td>
-      <td>
-        {{ flight.estimated_departure | flight_time }}
-        {% if flight.estimated_departure != flight.scheduled_departure %}
-        <span class="reason">was {{ flight.scheduled_departure | flight_time }}</span>
-        {% endif %}
-      </td>
-      <td>{{ flight.gate or "-" }}</td>
-      <td>
-        <span class="status status-{{ flight.flight_status | lower }}">{{ flight.flight_status | replace("_", " ") | title }}</span>
-        {% if flight.delay_reason %}<span class="reason">{{ flight.delay_reason }}</span>{% endif %}
-      </td>
-      <td>{{ flight.aircraft_type }}</td>
-      <td>
-        {% if flight.captain %}
-        <span class="crew-line">Capt. {{ flight.captain }}
-          <span class="status status-{{ flight.captain_status | lower }}">{{ flight.captain_status | title }}</span></span>
-        {% else %}<span class="status status-conflict">No captain</span>{% endif %}
-        {% if flight.first_officer %}
-        <span class="crew-line">F/O {{ flight.first_officer }}
-          <span class="status status-{{ flight.first_officer_status | lower }}">{{ flight.first_officer_status | title }}</span></span>
-        {% else %}<span class="status status-conflict">No first officer</span>{% endif %}
-      </td>
-      <td class="num">{{ flight.booked }} / {{ flight.seats_total }}</td>
-      <td>
-        {% if flight.flight_status in ("ON_TIME", "DELAYED") %}
-        <details>
-          <summary>Update {{ flight.flight_number }}</summary>
-          <form method="post" action="{{ url_for('dispatch.disrupt', flight_id=flight.flight_id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label>Delay minutes after schedule <input type="number" name="minutes" min="1" max="1440"></label>
-            <label>Reason <input name="reason" required maxlength="160" placeholder="Weather"></label>
-            <button name="status" value="DELAYED">Delay</button>
-            <button name="status" value="CANCELLED">Cancel flight</button>
-          </form>
-        </details>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap has-popovers">
+  <table class="data stack">
+    <caption class="visually-hidden">Flights with status, gate, aircraft, crew and load</caption>
+    <thead>
+      <tr>
+        <th scope="col">Flight</th>
+        <th scope="col">Route</th>
+        <th scope="col">Departure</th>
+        <th scope="col">Gate</th>
+        <th scope="col">Status</th>
+        <th scope="col">Crew</th>
+        <th scope="col" class="num">Booked</th>
+        <th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for flight in flights %}
+      {% set crew_problem = "CONFLICT" in (flight.captain_status, flight.first_officer_status) or not flight.captain or not flight.first_officer %}
+      <tr class="{% if flight.flight_status == 'CANCELLED' %}is-cancelled{% elif crew_problem %}is-flagged{% elif flight.flight_status == 'DELAYED' %}is-delayed{% endif %}">
+        <th scope="row">{{ flight.flight_number }}</th>
+        <td data-label="Route">{{ route(flight.origin, flight.destination) }}<span class="reason">{{ flight.aircraft_type }}</span></td>
+        <td data-label="Departure">{{ departure(flight.estimated_departure, flight.scheduled_departure) }}</td>
+        <td data-label="Gate" class="mono">{{ flight.gate or "-" }}</td>
+        <td data-label="Status">
+          {{ status(flight.flight_status) }}
+          {% if flight.delay_reason %}<span class="reason">{{ flight.delay_reason }}</span>{% endif %}
+        </td>
+        <td data-label="Crew">
+          {% if flight.flight_status == "CANCELLED" and not flight.captain and not flight.first_officer %}
+          <span class="muted">Crew released</span>
+          {% else %}
+          <div>
+            <span class="crew-line">{% if flight.captain %}Capt. {{ flight.captain }} {{ status(flight.captain_status) }}{% else %}<span class="crew-missing">No captain</span>{% endif %}</span>
+            <span class="crew-line">{% if flight.first_officer %}F/O {{ flight.first_officer }} {{ status(flight.first_officer_status) }}{% else %}<span class="crew-missing">No first officer</span>{% endif %}</span>
+          </div>
+          {% endif %}
+        </td>
+        <td data-label="Booked" class="num">
+          {% set share = (100 * flight.booked / flight.seats_total) | round(1) if flight.seats_total else 0 %}
+          <div class="load">
+            <span class="load-figures">{{ flight.booked }} / {{ flight.seats_total }}</span>
+            <svg class="load-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+              <rect class="track" width="100" height="6" rx="3"/>
+              <rect class="fill{% if share >= 100 %} is-full{% elif share >= 90 %} is-high{% endif %}" width="{{ share }}" height="6" rx="3"/>
+            </svg>
+          </div>
+        </td>
+        <td data-label="Update">
+          {% if flight.flight_status in ("ON_TIME", "DELAYED") %}
+          <details class="disrupt">
+            <summary>Update {{ flight.flight_number }}</summary>
+            <form class="disrupt-form" method="post" action="{{ url_for('dispatch.disrupt', flight_id=flight.flight_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field">
+                <label for="minutes-{{ flight.flight_number }}">Delay, in minutes after schedule</label>
+                <input id="minutes-{{ flight.flight_number }}" type="number" name="minutes" min="1" max="1440" inputmode="numeric" aria-describedby="minutes-hint-{{ flight.flight_number }}">
+                <span class="hint" id="minutes-hint-{{ flight.flight_number }}">1 to 1440. Not needed to cancel.</span>
+              </div>
+              <div class="field">
+                <label for="reason-{{ flight.flight_number }}">Reason</label>
+                <input id="reason-{{ flight.flight_number }}" name="reason" required maxlength="160" placeholder="Weather">
+                <span class="hint">Passengers see this in their notice.</span>
+              </div>
+              <div class="actions">
+                <button class="button" name="status" value="DELAYED">Delay flight</button>
+                <button class="button button-danger" name="status" value="CANCELLED">Cancel flight</button>
+              </div>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

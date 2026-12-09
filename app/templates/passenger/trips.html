@@ -1,36 +1,61 @@
 {% extends "base.html" %}
+{% from "_macros.html" import route, status %}
+{% set languages = {"en": "English", "es": "Español", "pt": "Português", "ht": "Kreyòl ayisyen"} %}
+{% set channels = {"PUSH": "Push", "SMS": "SMS", "EMAIL": "E-mail"} %}
 {% block title %}My trips · SkyConnect{% endblock %}
 {% block content %}
-<h1>My trips</h1>
-<p class="lede">Signed in as {{ g.user.display_name }}. Times are UTC.</p>
+<div class="page-head">
+  <div>
+    <h1>My trips</h1>
+    <p class="lede">Your upcoming flights. If one changes, you can choose a new flight here without calling anyone. Times are UTC.</p>
+  </div>
+</div>
 
 {% if notices %}
-<section class="card">
-  <h2>Disruption notifications</h2>
-  <ul>
+<section aria-labelledby="notices-title">
+  <h2 id="notices-title">Disruption notifications</h2>
+  <ul class="notices-list">
     {% for notice in notices %}
-    <li><span lang="{{ notice.language }}">{{ notice.message }}</span>
-      <small>{{ notice.created_at | flight_time }} · {{ notice.channel }}</small></li>
+    <li>
+      <span class="bell"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span>
+      <div>
+        <span class="message" lang="{{ notice.language }}">{{ notice.message }}</span>
+        <span class="meta">
+          <span class="chip">{{ languages.get(notice.language, notice.language) }}</span>
+          <span class="chip">{{ channels.get(notice.channel, notice.channel) }}</span>
+          <span>{{ notice.created_at | flight_time }}</span>
+        </span>
+      </div>
+    </li>
     {% endfor %}
   </ul>
 </section>
+<h2>Bookings</h2>
 {% endif %}
 
 {% if bookings %}
 <ul class="trip-list">
   {% for booking in bookings %}
-  <li class="card trip">
-    <div class="trip-head">
-      <h2>{{ booking.flight_number }} · {{ booking.origin }} → {{ booking.destination }}</h2>
-      <span class="status status-{{ booking.flight_status | lower }}">{{ booking.flight_status | replace("_", " ") | title }}</span>
+  {% set rebookable = booking.booking_status == "DISRUPTED" and booking.consent_rebooking %}
+  <li class="trip{% if booking.booking_status == 'DISRUPTED' %} is-disrupted{% endif %}">
+    <div class="trip-main">
+      <div class="trip-top">
+        <h2><span class="flight-no">{{ booking.flight_number }}</span><span class="visually-hidden">, {{ booking.origin }} to {{ booking.destination }}</span></h2>
+        {{ status(booking.flight_status) }}
+      </div>
+      {{ route(booking.origin, booking.destination, large=True) }}
+      <dl class="facts">
+        <div><dt>Departs</dt><dd>{{ booking.estimated_departure | flight_time }}</dd></div>
+        <div><dt>Gate</dt><dd class="mono">{{ booking.gate or "-" }}</dd></div>
+        <div><dt>Booking reference</dt><dd class="mono">{{ booking.external_booking_ref }}</dd></div>
+        {% if booking.delay_reason %}<div><dt>Reason</dt><dd>{{ booking.delay_reason }}</dd></div>{% endif %}
+      </dl>
     </div>
-    <dl class="facts">
-      <div><dt>Departs</dt><dd>{{ booking.estimated_departure | flight_time }}</dd></div>
-      <div><dt>Gate</dt><dd>{{ booking.gate or "-" }}</dd></div>
-      <div><dt>Booking reference</dt><dd>{{ booking.external_booking_ref }}</dd></div>
-    </dl>
-    {% if booking.delay_reason %}<p class="reason">{{ booking.delay_reason }}</p>{% endif %}
-    <p><a href="{{ url_for('passenger.booking', booking_id=booking.booking_id) }}">View booking</a></p>
+    <div class="trip-side">
+      {% if rebookable %}<p class="trip-side-note">Your flight changed. You can pick another one.</p>
+      {% elif booking.boarding_pass_code %}<p class="muted">Boarding pass ready</p>{% endif %}
+      <a class="button{% if not rebookable %} button-secondary{% endif %}" href="{{ url_for('passenger.booking', booking_id=booking.booking_id) }}">View booking</a>
+    </div>
   </li>
   {% endfor %}
 </ul>

@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · SkyConnect{% endblock %}
 {% block content %}
-<section class="card card-narrow">
-  <p class="error-code">Error {{ code }}</p>
-  <h1>{{ title }}</h1>
-  <p>{{ message }}</p>
-  <p>
-    {% if g.user %}
-    <a class="button" href="{{ url_for(ROLE_HOME[g.user.role]) }}">Back to your workspace</a>
-    {% else %}
-    <a class="button" href="{{ url_for('board.flight_board') }}">Back to flight status</a>
-    {% endif %}
-  </p>
+<section class="panel error-page">
+  <p class="error-code"><span class="visually-hidden">Error </span>{{ code }}</p>
+  <div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <div class="actions">
+      {% if g.user %}
+      <a class="button" href="{{ url_for(ROLE_HOME[g.user.role]) }}">Back to your workspace</a>
+      <a class="button button-secondary" href="{{ url_for('board.flight_board') }}">Flight status</a>
+      {% else %}
+      <a class="button" href="{{ url_for('board.flight_board') }}">Back to flight status</a>
+      <a class="button button-secondary" href="{{ url_for('auth.login') }}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
 </section>
 {% endblock %}
