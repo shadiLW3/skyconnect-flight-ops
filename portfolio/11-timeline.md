@@ -1,14 +1,10 @@
-# 11b. Project timeline
+# 11. Timeline
+Mikey's sprint plan was not supplied. Reconcile this proposed Stage 5 sequence with that plan before submission; dates and durations are not confirmed.
 
-Owner: Tijanni · Length: one table (a Gantt chart is optional) · Depends on: Mikey's sprint plan
-
-*Pick a project start date and fill in the dates. Each sprint is three weeks. Testing runs inside Sprint 4 unless the sprint plan says otherwise. Give one milestone per row: the thing that is true when that row is finished.*
-
-| Phase | Start | End | Milestone |
+| Sequence | Activity | Owner | Exit criteria |
 |---|---|---|---|
-| Sprint 1: Foundation | | | |
-| Sprint 2: Core development | | | |
-| Sprint 3: Integration | | | |
-| Sprint 4: Verification and delivery | | | |
-| Testing (functional, non-functional, acceptance) | | | |
-| Final acceptance and demonstration | | | |
+| 1 | Baseline and route review | Tijanni | Existing tests run and gaps identified |
+| 2 | Validation and authorization | Tijanni | Invalid forms and unauthorized requests refused |
+| 3 | Failure handling and atomicity | Tijanni | Known states and rollback verified |
+| 4 | Automated acceptance and performance | Tijanni | Results and measured time recorded |
+| 5 | Portfolio and PR | Tijanni / reviewer | Evidence attached, review complete, merge |

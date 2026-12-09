@@ -1,35 +1,8 @@
-# 9. AI problems discovered and corrected
+# 9. AI problems and corrections
+Use at least three actual entries from `docs/AI_ISSUES.md`. Do not invent problems or claim unverified fixes.
 
-Owner: Tijanni · Length: at least three problems, one short paragraph each · Source: `docs/AI_ISSUES.md`
-
-*The brief calls this an important part. Pick the three or four strongest entries from `docs/AI_ISSUES.md`, ideally of different kinds (the brief's examples: incorrect business logic, security weakness, missing validation, incorrect database relationship, poor error handling, hallucinated API or library, architecture inconsistency, UI/UX problem). Include at least one found by a team member, not by the AI reviewing itself. Use exactly this shape for each:*
-
-## Problem 1: *short title*
-
-**Problem.**
-
-**Why it mattered.**
-
-**Corrective prompt/action.**
-
-**Result.**
-
-## Problem 2: *short title*
-
-**Problem.**
-
-**Why it mattered.**
-
-**Corrective prompt/action.**
-
-**Result.**
-
-## Problem 3: *short title*
-
-**Problem.**
-
-**Why it mattered.**
-
-**Corrective prompt/action.**
-
-**Result.**
+| Issue | Impact | Correction | Verification |
+|---|---|---|---|
+| Stage 4 issue 5: previously saved delay could leave stale crew duty times | Rest calculations could use stale estimates | Consult actual issue entry for exact correction | Stage 4 reports regression coverage; rerun in Stage 5 |
+| Pending: select actual issue from AI_ISSUES.md | Pending | Pending | Pending |
+| Pending: select actual issue from AI_ISSUES.md | Pending | Pending | Pending |
