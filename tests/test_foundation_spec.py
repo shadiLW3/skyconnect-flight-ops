@@ -109,9 +109,9 @@ def test_the_start_command_serves_this_machine_only_with_the_debugger_off():
     runs = [node for node in ast.walk(tree)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "run"]
     assert len(runs) == 1
-    options = {keyword.arg: ast.literal_eval(keyword.value) for keyword in runs[0].keywords}
-    assert options["host"] == "127.0.0.1"
-    assert options["debug"] is False
+    options = {keyword.arg: keyword.value for keyword in runs[0].keywords}
+    assert ast.literal_eval(options["host"]) == "127.0.0.1"
+    assert ast.literal_eval(options["debug"]) is False
 
 
 # ================================================== 2. the database model

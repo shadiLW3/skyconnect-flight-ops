@@ -96,3 +96,43 @@ The 122-test Phase 4 suite reran the regression checks for issues 5–7. The sep
 
 **Result.** 28 of 28 columns enforce the format. The existing application code already wrote the correct format everywhere, so no stored behaviour changed and the earlier 122 tests pass unmodified. The schema version moved to 3, so an older database file is reported with the instruction to run `python manage.py reset-db`.
 
+## 10. Five accounts shared one salt and one stored hash (stage 2, found in the stage 2 review, security weakness)
+
+**Problem.** The seed script hashed the passenger demo password once and wrote that single value into all five passenger accounts, to save a second of start-up time. The existing test only checked that each stored value looked like a hash.
+
+**Why it mattered.** A salt exists so that two accounts with the same password do not share a stored hash. With one shared value, anyone who read the database could see that the five accounts had the same password, and cracking one would have cracked all five.
+
+**Corrective action.** Claude, checking the line "passwords are stored only as salted hashes" by comparing the stored values with each other. Each account is now hashed separately, so each has its own random salt.
+
+**Result.** `test_every_account_has_its_own_salt_and_hash` requires seven distinct hashes and seven distinct salts at the configured strength. Seeding takes about one second longer.
+
+## 11. Forged requests and idle timeouts left no audit record, and the first fix broke an earlier one (stage 2, found in the stage 2 review)
+
+**Problem.** A request refused for a missing or wrong anti-forgery token returned a 400 and nothing else, and a session ended by the 30-minute idle limit was marked on the session row only. Neither reached the audit log, although the specification says every sign-out and every refusal does. Claude's first fix moved the caller-identification step ahead of the token check so the record could name the user. That reintroduced problem 3: a session that had just timed out was cleared before its token was checked, so pressing Sign out after a timeout showed an error page again.
+
+**Why it mattered.** A burst of forged requests against one user is exactly what a reviewer looks for after an incident, and it was invisible. The regression would have put back a bug the team had already fixed and demonstrated.
+
+**Corrective action.** The regression was caught immediately by the existing test `test_signing_out_after_the_session_expired_does_not_lead_to_an_error_page`, which was left unchanged. The order of the request checks went back to what it was, and the token check now looks up the session's owner itself for the record. The record holds the path, the method and whether a token was sent, never the token. An idle timeout now writes `SESSION_EXPIRED` in the same transaction that ends the session.
+
+**Result.** 55 forged requests (five routes, eleven kinds of bad token) each give a 400, one `CSRF_REJECTED` record and no change to any business table. A test reads the entire audit trail after one of every security event and finds no password, session key, key hash or token in it.
+
+## 12. The server announced its software and version in every response (stage 2, found in the stage 2 review, security weakness)
+
+**Problem.** The existing test "error pages show no internals" read the page body through the test client and passed. The real server started by `python run.py` added `Server: Werkzeug/3.1.9 Python/3.13.18` to every response, which the test client never produces.
+
+**Why it mattered.** Exact framework and interpreter versions tell an attacker which published vulnerabilities to try. The test could not have caught it, because it never spoke to a real server.
+
+**Corrective action.** Claude started the real server and read the raw response headers. `run.py` now serves with a request handler that reports only `SkyConnect`.
+
+**Result.** `test_the_running_server_does_not_announce_its_software` starts a listening server on a free port, makes a real HTTP request and requires that no header mentions Werkzeug, Python or Flask. Over HTTPS the app now also sends `Strict-Transport-Security`.
+
+## 13. "Nothing is reachable by default" was only a test, not a rule (stage 2, found in the stage 2 review)
+
+**Problem.** Each protected view named its roles with a decorator, and a test listed any route without one. Nothing in the running application refused such a route: a view added without a decorator would have been public until someone ran the tests.
+
+**Why it mattered.** Stages 3 and 4 were added by other people with another tool. Access control that depends on every author remembering a decorator fails open; the specification asks for the opposite.
+
+**Corrective action.** A request hook now refuses any route that is not on the short public list and carries no access rule: a signed-out visitor is sent to sign in, and a signed-in user gets a 403 that is audited.
+
+**Result.** A test registers an undecorated route at run time and confirms it is closed to a visitor and to all three roles, by GET and by POST, and that its code never runs. A second test builds the whole access matrix from the route table (every protected route, every role, plus signed-out) so routes added later are covered without editing the test.
+

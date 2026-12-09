@@ -13,6 +13,8 @@ Final brief, Part 5: the significant prompts used to build the application. Prom
 | 7 | “Proceed with Phase 3 of the approved implementation plan: Replacement Eligibility, Transactional Reassignment, and Dispatch Escalation.” [Full prompt below](#stage-4-phase-3-development-prompt) | ChatGPT (Codex) | Build and test the next stage of the crew coverage workflow | Verified the 85-test baseline and added candidate eligibility, protected review and confirmation, transactional reassignment, and dispatch coverage-gap alerts. |
 | 8 | “Proceed with Phase 4: Final User Interface, Integration Review, and Acceptance Testing.” [Full prompt below](#stage-4-phase-4-development-prompt) | ChatGPT (Codex) | Finish the scheduler interface and verify the complete workflow | Verified the 121-test baseline and added an open-conflict summary and a clearer replacement review. See [Stage 4 verification](STAGE_4_RESULTS.md) for observed results and screenshots. |
 | 9 | “Proceed with Phase 5: Portfolio Documentation, Traceability, Delivery Planning, and Submission Preparation.” [Full prompt below](#stage-4-phase-5-development-prompt) | ChatGPT (Codex) | Reconcile the approved AI-assisted implementation plan and Codex code with the original course evidence | Compared the working prototype and its tests with Assignments 1–3 and the professor’s final brief. Completed Mikey’s assigned portfolio drafts, added the genuine Stage 4 application screenshots, and prepared the demo and delivery plan. |
+| 10 | “Review the Stage 1 foundation of the SkyConnect prototype against this specification and close any gap you find.” [Full prompt below](#stage-1-review-prompt) | Claude (Fable 5.2, claude.ai) | Check the stage 1 foundation line by line against a written specification, add a test for every line without one, and fix any shortfall | Found the audit log could be overwritten with `INSERT OR REPLACE` and that the timestamp rule covered 6 of 28 columns. Fixed both in the schema, added 84 tests in `tests/test_foundation_spec.py`. See [AI issues 8 and 9](AI_ISSUES.md). |
+| 11 | “Review Stage 2 (sign-in, sessions and role-based access) against this specification and close any gap you find.” [Full prompt below](#stage-2-review-prompt) | Claude (Fable 5.2, claude.ai) | Check sign-in, sessions and access control line by line, naming the threat, the implementing function and the proving test for each | Found shared password salts, unaudited forged requests and timeouts, a version-revealing `Server` header, and default deny enforced only by a test. Fixed all four, added 63 tests in `tests/test_auth_spec.py`. See [AI issues 10 to 13](AI_ISSUES.md). |
 
 For section 7, Mikey still needs to supply a readable screenshot of an actual Stage 4 prompt in the Codex conversation with its corresponding response, diff, or test output. If the prompt and output do not fit in one view, use a pair within the team’s total of three to five screenshots. The three Stage 4 application screenshots belong to section 5.
 
@@ -740,3 +742,33 @@ For section 7, Mikey still needs to supply a readable screenshot of an actual St
 > 15. Final checklist of my remaining responsibilities.
 >
 > Stop after Phase 5 and wait for my approval before performing any Git commit, push, pull request, or merge.
+
+## Stage 1 review prompt
+
+> Review the Stage 1 foundation of the SkyConnect prototype against this specification and close any gap you find.
+>
+> Specification
+> - Stack: Python 3.9+, Flask, SQLite. Runs locally with no other services, starts with one command, and uses synthetic data only.
+> - Database: implements the Assignment 3 logical model (Passenger, Flight, Booking_Reference, Rebooking, Crew_Member, Crew_Assignment, Operational_Event, Audit_Log) plus what a runnable prototype needs (accounts, sessions, a seat-inventory stand-in for the reservation system, notifications, staff alerts).
+> - Integrity enforced by the database itself: foreign keys on; a flight cannot be oversold; a rebooking cannot be marked confirmed without a reservation-system confirmation; the audit log is append-only; every timestamp is UTC in one fixed format; version columns for optimistic locking on flight, booking and assignment.
+> - Transactions: one helper that makes a block all-or-nothing, used for every multi-row change.
+> - Seed data: deterministic and relative to "now"; one flight to delay (SC101) with alternatives that are roomy, nearly full and full; passengers in all four supported languages; a crew roster in which a delay over 30 minutes creates exactly one rest conflict with exactly one legal replacement.
+> - A public flight status board and a health check.
+>
+> For each line, state whether the code meets it, the file and function that does, and the test that proves it. Where there is no test, add one. Where the code falls short, fix it on a branch and explain the change. Do not weaken or delete an existing test. Finish with the pytest summary line.
+
+## Stage 2 review prompt
+
+> Review Stage 2 (sign-in, sessions and role-based access) against this specification and close any gap you find. Requirements: NFR-SEC-03, FR-SCH-01, FR-PAX-01, and Assignment 3 decision AD-07 (identity and role-based access at the gateway).
+>
+> Specification
+> - Three roles: passenger, dispatcher, crew scheduler. Each lands on its own workspace. Every protected route declares its allowed roles; nothing is reachable by default.
+> - Passwords are stored only as salted hashes. A wrong password, an unknown account and a locked account all get one generic message, with equal work done in each case.
+> - Five consecutive failures lock the account for 5 minutes; a success clears the count.
+> - Sessions are held on the server: the cookie carries only a random key, the database stores its hash, sign-out and a 30-minute idle timeout end the session, and the cookie is HttpOnly and SameSite.
+> - A CSRF token is required on every state-changing request; a missing, wrong or malformed token is refused with a 400, never a server error.
+> - A passenger can read only their own bookings; someone else's booking is indistinguishable from one that does not exist.
+> - Every sign-in, sign-out, lockout and refusal is written to the append-only audit log, never including a password or session key.
+> - Security headers on every response; signed-in pages are not cached; error pages show no internals; redirects after sign-in stay on this site.
+>
+> For each line, give the threat it addresses, the file and function that implements it, and the test that proves it. Add a test wherever one is missing, fix anything that falls short, and record each real problem in docs/AI_ISSUES.md as Problem / Why it mattered / Corrective action / Result. Do not weaken or delete an existing test. Finish with the pytest summary line.

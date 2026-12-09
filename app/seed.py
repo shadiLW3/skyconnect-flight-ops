@@ -180,7 +180,6 @@ def seed(conn: sqlite3.Connection, now: Optional[datetime] = None) -> dict:
 
         # Passengers and one booking each: the named demo passengers first,
         # then generated passengers until the flight's sold count is reached.
-        demo_password_hash = generate_password_hash(DEMO_PASSENGER_PASSWORD, method=PASSWORD_METHOD)
         booking_count = 0
         for number, *_rest, sold in FLIGHTS:
             travellers = []
@@ -189,7 +188,11 @@ def seed(conn: sqlite3.Connection, now: Optional[datetime] = None) -> dict:
                 conn.execute(
                     "INSERT INTO app_user (user_id, email, password_hash, role, display_name,"
                     " passenger_id, created_at) VALUES (?, ?, ?, 'PASSENGER', ?, ?, ?)",
-                    (stable_id("user", email), email, demo_password_hash, name, passenger_id, created),
+                    # Hashed per account, so each gets its own random salt: two
+                    # accounts with the same password never share a stored hash.
+                    (stable_id("user", email), email,
+                     generate_password_hash(DEMO_PASSENGER_PASSWORD, method=PASSWORD_METHOD),
+                     name, passenger_id, created),
                 )
                 travellers.append(passenger_id)
             while len(travellers) < sold:
