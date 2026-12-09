@@ -76,7 +76,7 @@ Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use c
 - [x] `02-skyconnect-problem.md`
 - [x] `03-key-requirements.md`
 - [x] `04-architecture-and-database.md`, with the editable diagram files in `portfolio/diagrams/`
-- [ ] Sequence diagram of the rebooking workflow as built, revised from your Assignment 2 diagram, added to `04-architecture-and-database.md` with its editable file in `portfolio/diagrams/`
+- [x] Sequence diagram of the rebooking workflow as built, revised from your Assignment 2 diagram, added to `04-architecture-and-database.md` with its editable file in `portfolio/diagrams/`
 - [x] `13-feedback-and-improvements.md`
 
 ## Mikey Ulleweit
@@ -104,7 +104,7 @@ Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use ca
 - [x] `10-product-backlog.md` (12-15 items for delivering the full system)
 - [x] `11-sprint-plan.md` (3-week sprints)
 - [x] Mikey’s contribution to `14-lessons-learned.md`
-- [ ] Refresh applicable traceability evidence after Stage 5 is merged
+- [x] Refresh applicable traceability evidence after Stage 5 is merged
 
 ## Tijanni Clarke
 

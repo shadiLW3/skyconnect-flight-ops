@@ -146,4 +146,56 @@ erDiagram
 
 [Editable database diagram](diagrams/prototype-database.mmd)
 
-SQLite prevents seat inventory from exceeding capacity and requires an external reservation confirmation reference before a rebooking row can be marked confirmed. The booking transfer, inventory updates and confirmation commit together. Database triggers keep audit entries append-only. The application stores timestamps in a consistent UTC text format, with format checks on flight and duty timestamps.
+SQLite prevents seat inventory from exceeding capacity and requires an external reservation confirmation reference before a rebooking row can be marked confirmed. The booking transfer, inventory updates and confirmation commit together. Database triggers keep audit entries append-only. The application stores timestamps in one UTC text format, and a database check on every timestamp column refuses anything else.
+
+## Rebooking sequence as built
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Passenger
+    participant W as Passenger portal<br/>passenger.py
+    participant R as Rebooking orchestrator<br/>rebooking.py
+    participant A as Reservation adapter<br/>reservation.py
+    participant D as SQLite<br/>bookings, seat inventory,<br/>events, audit
+
+    P->>W: Open the disrupted booking
+    W->>D: Check session, role and ownership
+    W->>A: alternatives(booking)
+    A->>D: Flights on the route with seats left
+    A-->>W: Options with live seat counts
+    W-->>P: Choices (a full flight is not offered)
+    P->>W: Choose a flight and confirm, with the anti-forgery token
+    W->>D: BEGIN IMMEDIATE, then re-read the booking under the lock
+    W->>R: confirm(booking, chosen flight)
+    R->>D: Recheck disrupted status and consent, record the attempt with its idempotency key
+    R->>A: transfer(booking, attempt)
+    alt Reservation confirmed
+        A->>D: Seat count +1 on the new flight, -1 on the old
+        A-->>R: Confirmation reference
+        R->>D: Attempt CONFIRMED, booking moved, boarding pass, event and audit record
+        W->>D: COMMIT
+        W-->>P: Confirmed itinerary and boarding pass
+    else Seat gone since the page was loaded
+        A-->>R: Refused, nothing written
+        R->>D: Attempt FAILED, audit record
+        W->>D: COMMIT
+        W-->>P: "No longer available" and fresh choices, booking unchanged
+    else Reservation system unavailable or unclear
+        A-->>R: No definite answer
+        R->>D: Attempt stays PENDING with its cause, audit record
+        W->>D: COMMIT
+        W-->>P: "Rebooking pending", a retry resolves the same attempt
+    else Database error at any write
+        W->>D: ROLLBACK
+        W-->>P: "Nothing was changed"
+    end
+```
+
+[Editable sequence diagram](diagrams/rebooking-sequence.mmd)
+
+This revises Assignment 2, Figure 6 (Self-Service Rebook) to show what the prototype does. Three things changed:
+
+- **Lifelines.** The Inventory service and Sabre / Amadeus became one reservation adapter over a local seat-inventory table. The Passenger app is the web portal. Boarding pass / benefits is no longer a separate lifeline: the pass is written with the booking, and benefits are not built.
+- **One transaction.** Steps 8 to 15 run inside a single database transaction, so the booking, both seat counts, the rebooking record, the event and the audit record commit together or not at all. Figure 6's "reconcile before retry" became a pending attempt with an idempotency key, which a retry resolves instead of duplicating.
+- **Two branches added.** A choice that is not a real option on the route is refused and audited before any attempt is recorded, and a database error at any write rolls everything back.
