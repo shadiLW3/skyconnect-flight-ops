@@ -64,9 +64,9 @@ The passwords are at the top of `app/seed.py`: `DEMO_STAFF` holds one for each s
 |---|---|---|
 | 1. Foundation: project, database schema, synthetic data, flight status board | Shadi | Done |
 | 2. Sign-in, sessions and role-based access (passenger, dispatcher, crew scheduler) | Shadi | Done |
-| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Implemented on Stage 3 branch |
-| 4. Crew rest-conflict workflow | Mikey | Planned |
-| 5. Security, validation and error-handling pass; test evidence | Tijanni | Planned |
+| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Done |
+| 4. Crew rest-conflict workflow | Mikey | Done |
+| 5. Security, validation and error-handling pass; test evidence | Tijanni | Next |
 
 Each stage lands as a branch that its owner reviews, runs and merges.
 
@@ -84,9 +84,15 @@ app/
   security.py       CSRF tokens, response headers, error pages
   audit.py          append-only audit trail
   board.py          public flight status board, /health
-  passenger.py      passenger portal: My trips
-  dispatch.py       dispatcher: operations dashboard
-  crew.py           crew scheduler: roster
+  events.py         operational events written on the caller's transaction (outbox)
+  passenger.py      passenger portal: My trips, notices, rebooking
+  dispatch.py       dispatcher: operations dashboard, delay and cancel a flight
+  disruption.py     flight changes and simulated notification delivery
+  rebooking.py      passenger rebooking, all-or-nothing
+  reservation.py    stand-in for the external reservation system (adapter)
+  crew.py           crew scheduler: roster, conflicts, replacement review
+  crew_rest.py      crew-rest conflicts reconciled when flight times change
+  crew_eligibility.py  duty timing and replacement eligibility (ruleset P117-PROTO-0.1)
   templates/, static/
 tests/              pytest suite
 docs/
@@ -94,6 +100,8 @@ docs/
   PROMPT_LOG.md     prompts used to build the app (final brief, Part 5)
   DESIGN_CHANGES.md where the prototype departs from Assignment 3 and why (Part 4)
   AI_ISSUES.md      problems found in AI-generated output and how they were fixed (Part 7)
+  STAGE_3_*.md      stage 3 brief and recorded acceptance results
+  STAGE_4_*.md      stage 4 brief, demo script and recorded acceptance results
 portfolio/          one file per portfolio section, with the required headings and tables
 ```
 

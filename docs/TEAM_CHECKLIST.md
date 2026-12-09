@@ -45,8 +45,8 @@ Each file in `portfolio/` already has the headings and tables the brief requires
   - [x] A passenger cannot open another passenger's booking
   - [x] A saved copy of the session cookie stops working after sign-out
 - [ ] Run each later stage's brief when its owner sends it, and pass back fixes
-- [ ] `07-ai-development-process.md`: final 8-12 prompts and 3-5 screenshots (needs one screenshot from each stage owner)
-- [ ] `15-ai-declaration.md`: filled in through stage 2; extend as stages merge
+- [ ] `07-ai-development-process.md`: prompt table filled in; still needs the 3-5 screenshots (one from each stage owner) and the stage 5 prompt
+- [ ] `15-ai-declaration.md`: filled in through stage 4; add stage 5 when it merges
 - [x] Run instructions confirmed from a fresh copy of the repo
 - [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
 
@@ -69,7 +69,7 @@ Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use c
   - [x] With the reservation system set to unavailable, a rebooking shows "pending", never "confirmed"
   - [x] `jordan.blake@example.com` (SC210, not delayed) gets no notice and no rebooking offer
 - [x] Screenshots added to section 5 and [acceptance checks recorded](STAGE_3_RESULTS.md)
-- [ ] Pull request opened and merged
+- [x] Pull request opened and merged
 - [x] `01-executive-summary.md`
 - [x] `02-skyconnect-problem.md`
 - [x] `03-key-requirements.md`
@@ -95,7 +95,7 @@ Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use ca
   - [x] Forcing an illegal choice by editing the form in the browser's developer tools is refused
   - [x] The dispatcher's dashboard shows the new SC402 captain
 - [x] Problems logged and three application screenshots added to section 5
-- [ ] Pull request opened and merged after approval
+- [x] Pull request opened and merged after approval
 - [x] `06-traceability.md` (matrix, design changes, Architecture Decision Log note for Stage 4)
 - [x] `10-product-backlog.md` (12-15 items for delivering the full system)
 - [x] `11-sprint-plan.md` (3-week sprints)
