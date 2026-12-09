@@ -96,7 +96,7 @@ app/
   crew.py           crew scheduler: roster, conflicts, replacement review
   crew_rest.py      crew-rest conflicts reconciled when flight times change
   crew_eligibility.py  duty timing and replacement eligibility (ruleset P117-PROTO-0.1)
-  templates/, static/
+  templates/, static/   pages, stylesheet, icons, and the B612 typeface (SIL Open Font License, see static/fonts)
 tests/              pytest suite
 docs/
   TEAM_CHECKLIST.md who does what, step by step

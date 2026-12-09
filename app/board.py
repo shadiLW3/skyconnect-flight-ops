@@ -5,7 +5,7 @@ import sqlite3
 
 from flask import Blueprint, jsonify, render_template
 
-from .db import get_db
+from .db import get_db, now_ts
 
 bp = Blueprint("board", __name__)
 
@@ -23,7 +23,7 @@ def flight_board():
         ORDER BY f.scheduled_departure, f.flight_number
         """
     ).fetchall()
-    return render_template("board.html", flights=flights)
+    return render_template("board.html", flights=flights, updated=now_ts())
 
 
 @bp.get("/health")

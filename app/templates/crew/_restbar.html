@@ -1,0 +1,14 @@
+{# Rest before the duty against the rest required, on one scale. #}
+{% if item.rest_seconds is not none and item.required_seconds %}
+{% set scale = [item.required_seconds * 1.25, item.rest_seconds] | max %}
+{% set actual = ([item.rest_seconds, 0] | max) / scale * 100 %}
+{% set needed = item.required_seconds / scale * 100 %}
+<div class="restbar">
+  <svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
+    <rect class="track" x="0" y="3" width="100" height="8" rx="4"/>
+    <rect class="actual" x="0" y="3" width="{{ actual | round(2) }}" height="8" rx="4"/>
+    <line class="needed" x1="{{ needed | round(2) }}" x2="{{ needed | round(2) }}" y1="0" y2="14" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="restbar-key"><span class="key-actual">Rest before this duty</span><span class="key-needed">Minimum rest</span></div>
+</div>
+{% endif %}

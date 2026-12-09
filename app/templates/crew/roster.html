@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% from "_macros.html" import route, status %}
 {% block title %}Crew roster · SkyConnect{% endblock %}
 {% block content %}
-<h1>Crew roster</h1>
-<p class="lede">Review rest conflicts and active crew assignments. Duty times are UTC.</p>
+<div class="page-head">
+  <div>
+    <h1>Crew roster</h1>
+    <p class="lede">Rest conflicts first, then every active assignment. A delay that cuts a pilot's rest below the minimum appears here at once. Duty times are UTC.</p>
+  </div>
+</div>
 
 <section aria-labelledby="crew-conflicts">
   <h2 id="crew-conflicts">Open crew rest conflicts</h2>
   {% if conflicts %}
-  <ul class="trip-list">
+  <ul class="conflicts">
     {% for conflict in conflicts %}
-    <li class="card crew-conflict">
-      <div class="trip-head">
+    <li class="conflict-card">
+      <div class="panel-title">
         <h3>{{ conflict.flight_number }} · {{ conflict.origin }} → {{ conflict.destination }}</h3>
         <span class="status status-conflict">Open conflict</span>
       </div>
@@ -22,10 +27,13 @@
         <div><dt>Required rest</dt><dd>{{ conflict.required_rest }}</dd></div>
         {% endif %}
       </dl>
+      {% with item = conflict %}{% include "crew/_restbar.html" %}{% endwith %}
       {% if conflict.actual_rest is none %}<p>{{ conflict.message }}</p>{% endif %}
       {% if conflict.actionable %}
-      <a class="button" href="{{ url_for('crew.review_conflict', alert_id=conflict.alert_id) }}"
-         aria-label="Review replacements for {{ conflict.flight_number }} {{ conflict.assigned_role | replace('_', ' ') | lower }}">Review replacements</a>
+      <div class="actions">
+        <a class="button" href="{{ url_for('crew.review_conflict', alert_id=conflict.alert_id) }}"
+           aria-label="Review replacements for {{ conflict.flight_number }} {{ conflict.assigned_role | replace('_', ' ') | lower }}">Review replacements</a>
+      </div>
       {% else %}
       <p class="reason">This assignment is no longer open for reassignment.</p>
       {% endif %}
@@ -33,67 +41,71 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="empty">No open crew rest conflicts.</p>
+  <p class="empty">No open crew rest conflicts. Every active assignment meets the rest rule.</p>
   {% endif %}
 </section>
 
 <h2>Current assignments</h2>
-<table class="board">
-  <caption class="visually-hidden">Active crew assignments</caption>
-  <thead>
-    <tr>
-      <th scope="col">Flight</th>
-      <th scope="col">Route</th>
-      <th scope="col">Pilot</th>
-      <th scope="col">Seat</th>
-      <th scope="col">Duty starts</th>
-      <th scope="col">Duty ends</th>
-      <th scope="col">Compliance</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for a in assignments %}
-    <tr>
-      <th scope="row">{{ a.flight_number }}</th>
-      <td>{{ a.origin }} → {{ a.destination }}</td>
-      <td>{{ a.full_name }} <span class="reason">{{ a.qualification }} · based {{ a.base_station }}</span></td>
-      <td>{{ a.assigned_role | replace("_", " ") | title }}</td>
-      <td>{{ a.duty_start | flight_time }}</td>
-      <td>{{ a.duty_end | flight_time }}</td>
-      <td>
-        <span class="status status-{{ a.compliance_status | lower }}">{{ a.compliance_status | title }}</span>
-        <span class="reason">ruleset {{ a.ruleset_version }}</span>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table class="data stack">
+    <caption class="visually-hidden">Active crew assignments</caption>
+    <thead>
+      <tr>
+        <th scope="col">Flight</th>
+        <th scope="col">Route</th>
+        <th scope="col">Pilot</th>
+        <th scope="col">Seat</th>
+        <th scope="col">Duty starts</th>
+        <th scope="col">Duty ends</th>
+        <th scope="col">Compliance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assignments %}
+      <tr{% if a.compliance_status == "CONFLICT" %} class="is-flagged"{% endif %}>
+        <th scope="row">{{ a.flight_number }}</th>
+        <td data-label="Route">{{ route(a.origin, a.destination) }}</td>
+        <td data-label="Pilot">{{ a.full_name }} <span class="reason">{{ a.qualification }}, based {{ a.base_station }}</span></td>
+        <td data-label="Seat">{{ a.assigned_role | replace("_", " ") | capitalize }}</td>
+        <td data-label="Duty starts" class="time">{{ a.duty_start | flight_time }}</td>
+        <td data-label="Duty ends" class="time">{{ a.duty_end | flight_time }}</td>
+        <td data-label="Compliance">
+          {{ status(a.compliance_status) }}
+          <span class="reason">ruleset {{ a.ruleset_version }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 
 <h2>Unassigned pilots</h2>
 {% if reserves %}
-<table class="board">
-  <caption class="visually-hidden">Pilots with no active assignment</caption>
-  <thead>
-    <tr>
-      <th scope="col">Pilot</th>
-      <th scope="col">Rank</th>
-      <th scope="col">Rated on</th>
-      <th scope="col">Base</th>
-      <th scope="col">Availability</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for pilot in reserves %}
-    <tr>
-      <th scope="row">{{ pilot.full_name }}</th>
-      <td>{{ pilot.crew_role | replace("_", " ") | title }}</td>
-      <td>{{ pilot.qualification }}</td>
-      <td>{{ pilot.base_station }}</td>
-      <td>{{ pilot.availability | replace("_", " ") | title }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table class="data stack">
+    <caption class="visually-hidden">Pilots with no active assignment</caption>
+    <thead>
+      <tr>
+        <th scope="col">Pilot</th>
+        <th scope="col">Rank</th>
+        <th scope="col">Rated on</th>
+        <th scope="col">Base</th>
+        <th scope="col">Availability</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pilot in reserves %}
+      <tr>
+        <th scope="row" class="pilot-name">{{ pilot.full_name }}</th>
+        <td data-label="Rank">{{ pilot.crew_role | replace("_", " ") | capitalize }}</td>
+        <td data-label="Rated on" class="mono">{{ pilot.qualification }}</td>
+        <td data-label="Base" class="mono">{{ pilot.base_station }}</td>
+        <td data-label="Availability"><span class="chip avail-{{ pilot.availability | lower }}">{{ pilot.availability | replace("_", " ") | capitalize }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
 <p class="empty">Every pilot has an active assignment.</p>
 {% endif %}

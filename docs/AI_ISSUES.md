@@ -156,3 +156,13 @@ The 122-test Phase 4 suite reran the regression checks for issues 5–7. The sep
 
 **Result.** T04 and T06 check that every altered flight, booking-choice and pilot id is refused with a friendly message, changes nothing and leaves one audit record with the expected reason.
 
+## 16. The first draft of the interface redesign broke three things while every page looked right (UI/UX)
+
+**Problem.** Claude's first pass at the redesign looked correct in the screenshots but broke three things. The notice icons were embedded as `data:` images, which the app's own content security policy blocks, so the browser silently dropped them. The public board split the departure into "14:30" and "09 Dec", and the dashboard wrapped the flight number and the "Capt." label in new markup; two existing tests that check what people actually read failed (the full departure time on the board, and "Capt. Tomas Ibarra" in the SC402 row). And a cancelled flight's released crew appeared in red as "No captain" and "No first officer".
+
+**Why it mattered.** Each of the three would have reached the demo unnoticed by eye. Missing icons only show as gaps. The two tests guard text a dispatcher or passenger relies on. The red crew warning on a cancelled flight is a false alarm on the dispatcher's main screen.
+
+**Corrective action.** The redesign was checked page by page: the full test suite after each page, then a browser run through 30 page states at desktop and phone width that records console errors, blocked resources and anything wider than the screen. The icons are now files served by the app, the board and dashboard keep the text the tests check, and a cancelled flight shows "Crew released". No test was changed.
+
+**Result.** 327 passed on Python 3.9 and 3.13. The browser run reports no console errors and no sideways scrolling on a phone, every page parses as valid HTML with every input labelled, and every text colour pair checked meets the 4.5:1 contrast minimum.
+

@@ -4,16 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SkyConnect Flight Operations{% endblock %}</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/b612-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/b612-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
 </head>
 <body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M22 12c0 .9-1 1-2.5 1h-5l-4.7 7H8l3-7H7.6l-2.2 3.7H4.2L6 13H4.5a1 1 0 0 1 0-2H6L4.2 7.3h1.2L7.6 11H11L8 4h1.8l4.7 7h5c1.5 0 2.5.1 2.5 1z"/></symbol>
+    <symbol id="i-depart" viewBox="0 0 24 24"><g transform="rotate(-20 12 12)"><path d="M22 12c0 .9-1 1-2.5 1h-5l-4.7 7H8l3-7H7.6l-2.2 3.7H4.2L6 13H4.5a1 1 0 0 1 0-2H6L4.2 7.3h1.2L7.6 11H11L8 4h1.8l4.7 7h5c1.5 0 2.5.1 2.5 1z"/></g><rect x="2" y="20.5" width="20" height="1.6" rx=".8"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5"/><path d="M20 16H6l3.5 3.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></symbol>
+    <symbol id="i-roster" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M8 11h8M8 15h5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
+  </svg>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="{{ url_for('board.flight_board') }}">SkyConnect <span>Flight Operations</span></a>
+    <a class="brand" href="{{ url_for('board.flight_board') }}">
+      <span class="brand-mark"><svg class="icon icon-solid" aria-hidden="true"><use href="#i-depart"/></svg></span>
+      <span class="brand-name">SkyConnect</span>
+      <span class="brand-sub">Flight Operations</span>
+    </a>
     <nav class="site-nav" aria-label="Main">
-      <a href="{{ url_for('board.flight_board') }}">Flight status</a>
+      <a href="{{ url_for('board.flight_board') }}"{% if request.endpoint == 'board.flight_board' %} aria-current="page"{% endif %}>Flight status</a>
       {% if g.user %}
-        <a href="{{ url_for(ROLE_HOME[g.user.role]) }}">
+        <a href="{{ url_for(ROLE_HOME[g.user.role]) }}"{% if request.blueprint in ('passenger', 'dispatch', 'crew') %} aria-current="page"{% endif %}>
           {%- if g.user.role == 'PASSENGER' %}My trips{% elif g.user.role == 'DISPATCHER' %}Operations{% else %}Crew roster{% endif -%}
         </a>
         <span class="who">{{ g.user.display_name }} <span class="role-tag">{{ ROLE_LABEL[g.user.role] }}</span></span>
@@ -21,19 +40,23 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="link-button">Sign out</button>
         </form>
-      {% else %}
-        <a href="{{ url_for('auth.login') }}">Sign in</a>
+      {% elif request.endpoint != 'auth.login' %}
+        <a class="nav-signin" href="{{ url_for('auth.login') }}">Sign in</a>
       {% endif %}
     </nav>
   </header>
   <main id="main">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
+      {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
         <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
-      {% endfor %}
+        {% endfor %}
+      </div>
+      {% endif %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer">Miami hub pilot prototype · all data is synthetic</footer>
+  <footer class="site-footer">Miami hub pilot prototype. All flights, passengers and crew are synthetic.</footer>
 </body>
 </html>

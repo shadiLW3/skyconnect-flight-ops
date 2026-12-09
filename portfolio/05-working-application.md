@@ -4,6 +4,8 @@ Owners: each stage owner adds their own stage · Length: two or three screenshot
 
 *Under your stage's heading, add your screenshots and two sentences: what the screen shows and which requirement it meets.*
 
+All screenshots are of the final interface, taken from the running app on a freshly seeded database.
+
 ## Stage 1: flight status board (Shadi)
 
 ![Public flight status board listing eight flights](images/stage1-flight-board.png)

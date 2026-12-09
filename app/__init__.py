@@ -37,6 +37,16 @@ def _format_time(value: Optional[str]) -> str:
     return db.from_ts(value).strftime("%d %b %H:%M UTC")
 
 
+def _format_clock(value: Optional[str]) -> str:
+    """Stored UTC timestamp -> '22:00' for departure boards."""
+    return db.from_ts(value).strftime("%H:%M") if value else "-"
+
+
+def _format_day(value: Optional[str]) -> str:
+    """Stored UTC timestamp -> '07 Dec'."""
+    return db.from_ts(value).strftime("%d %b") if value else ""
+
+
 def create_app(test_config: Optional[dict] = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     os.makedirs(app.instance_path, exist_ok=True)
@@ -73,6 +83,8 @@ def create_app(test_config: Optional[dict] = None) -> Flask:
     if app.config["INIT_DATABASE"]:
         db.ensure_database(app.config["DATABASE"])
     app.add_template_filter(_format_time, "flight_time")
+    app.add_template_filter(_format_clock, "clock")
+    app.add_template_filter(_format_day, "day")
 
     from . import auth, board, crew, dispatch, passenger, security
 
