@@ -5,7 +5,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from .auth import role_required
 from .db import from_ts, get_db, now_ts, transaction
-from .disruption import change_flight
+from .disruption import change_flight, reconcile_recorded_delay
 
 bp = Blueprint("dispatch", __name__, url_prefix="/ops")
 
@@ -13,7 +13,8 @@ bp = Blueprint("dispatch", __name__, url_prefix="/ops")
 @bp.get("")
 @role_required("DISPATCHER")
 def dashboard():
-    flights = get_db().execute(
+    conn = get_db()
+    flights = conn.execute(
         """
         SELECT f.flight_id, f.flight_number, f.origin, f.destination, f.aircraft_type,
                f.scheduled_departure, f.estimated_departure, f.gate, f.flight_status,
@@ -36,7 +37,15 @@ def dashboard():
         ORDER BY f.scheduled_departure, f.flight_number
         """
     ).fetchall()
-    return render_template("dispatch/dashboard.html", flights=flights)
+    crew_gaps = conn.execute(
+        """SELECT x.message FROM ops_alert AS x
+           JOIN crew_assignment AS a ON a.assignment_id = x.assignment_id AND a.flight_id = x.flight_id
+           JOIN flight AS f ON f.flight_id = a.flight_id
+           WHERE x.alert_type = 'CREW_GAP' AND x.target_role = 'DISPATCHER' AND x.alert_status = 'OPEN'
+             AND a.assignment_status = 'ACTIVE' AND f.flight_status IN ('ON_TIME', 'DELAYED')
+           ORDER BY x.created_at, x.alert_id""",
+    ).fetchall()
+    return render_template("dispatch/dashboard.html", flights=flights, crew_gaps=crew_gaps)
 
 
 @bp.post("/<flight_id>/disruption")
@@ -64,6 +73,7 @@ def disrupt(flight_id):
         elif (status == flight["flight_status"] and reason == flight["delay_reason"]
               and (from_ts(flight["estimated_departure"]) -
                    from_ts(flight["scheduled_departure"])).total_seconds() == minutes * 60):
+            reconcile_recorded_delay(conn, flight, g.user)
             flash("That delay has already been recorded.", "info")
         else:
             count, failed = change_flight(conn, flight, status, minutes, reason, g.user)

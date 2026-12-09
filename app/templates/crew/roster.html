@@ -2,8 +2,42 @@
 {% block title %}Crew roster · SkyConnect{% endblock %}
 {% block content %}
 <h1>Crew roster</h1>
-<p class="lede">Active assignments with duty times and rest-compliance status. Times are UTC.</p>
+<p class="lede">Review rest conflicts and active crew assignments. Duty times are UTC.</p>
 
+<section aria-labelledby="crew-conflicts">
+  <h2 id="crew-conflicts">Open crew rest conflicts</h2>
+  {% if conflicts %}
+  <ul class="trip-list">
+    {% for conflict in conflicts %}
+    <li class="card crew-conflict">
+      <div class="trip-head">
+        <h3>{{ conflict.flight_number }} · {{ conflict.origin }} → {{ conflict.destination }}</h3>
+        <span class="status status-conflict">Open conflict</span>
+      </div>
+      <dl class="facts">
+        <div><dt>Assigned pilot</dt><dd>{{ conflict.full_name }}</dd></div>
+        <div><dt>Seat</dt><dd>{{ conflict.assigned_role | replace('_', ' ') | title }}</dd></div>
+        {% if conflict.actual_rest is not none %}
+        <div><dt>Actual rest</dt><dd>{{ conflict.actual_rest }}</dd></div>
+        <div><dt>Required rest</dt><dd>{{ conflict.required_rest }}</dd></div>
+        {% endif %}
+      </dl>
+      {% if conflict.actual_rest is none %}<p>{{ conflict.message }}</p>{% endif %}
+      {% if conflict.actionable %}
+      <a class="button" href="{{ url_for('crew.review_conflict', alert_id=conflict.alert_id) }}"
+         aria-label="Review replacements for {{ conflict.flight_number }} {{ conflict.assigned_role | replace('_', ' ') | lower }}">Review replacements</a>
+      {% else %}
+      <p class="reason">This assignment is no longer open for reassignment.</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">No open crew rest conflicts.</p>
+  {% endif %}
+</section>
+
+<h2>Current assignments</h2>
 <table class="board">
   <caption class="visually-hidden">Active crew assignments</caption>
   <thead>

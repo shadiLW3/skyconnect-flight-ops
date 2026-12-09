@@ -1,11 +1,11 @@
 """Transactional flight changes and simulated notification delivery."""
-import json
 from datetime import timedelta
 
 from flask import current_app
 
-from . import audit
+from . import audit, crew_rest
 from .db import from_ts, new_id, now_ts, to_ts
+from .events import record_event
 
 MESSAGES = {
     "en": ("Flight {flight} is delayed. New departure: {time}. Reason: {reason}.",
@@ -17,19 +17,6 @@ MESSAGES = {
     "ht": ("Vòl {flight} anreta. Nouvo lè depa: {time}. Rezon: {reason}.",
            "Vòl {flight} anile. Rezon: {reason}.", "Move tan"),
 }
-
-
-def record_event(conn, kind, service, entity, entity_id, version, payload, correlation):
-    event_id, at = new_id(), now_ts()
-    conn.execute(
-        """INSERT INTO operational_event
-           (event_id, event_type, source_service, aggregate_type, aggregate_id,
-            aggregate_version, correlation_id, payload, occurred_at, ingested_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (event_id, kind, service, entity, entity_id, version, correlation,
-         json.dumps(payload), at, at),
-    )
-    return event_id
 
 
 def deliver_notices(conn, flight, event_id, status, departure, reason, at):
@@ -91,6 +78,8 @@ def change_flight(conn, flight, status, minutes, reason, actor):
     event = record_event(conn, "FlightChanged", "dispatch", "flight", flight["flight_id"],
                          version, payload, correlation)
     count, failures = deliver_notices(conn, flight, event, status, departure, reason, at)
+    crew_rest.reconcile_flight_change(conn, flight["flight_id"], status,
+                                     actor=actor, flight_event=event, correlation=correlation)
     conn.execute("UPDATE operational_event SET published_at = ? WHERE event_id = ?", (now_ts(), event))
     if failures:
         record_event(conn, "NotificationFailed", "notifications", "flight", flight["flight_id"],
@@ -98,3 +87,17 @@ def change_flight(conn, flight, status, minutes, reason, actor):
     audit.record(conn, "FLIGHT_CHANGED", "flight", "SUCCESS", actor, flight["flight_id"],
                  {**payload, "affected_passengers": count, "failed_passengers": failures}, correlation)
     return count, failures
+
+
+def reconcile_recorded_delay(conn, flight, actor):
+    """Recheck the roster for a stored delay without replaying passenger delivery."""
+    event = conn.execute(
+        """SELECT event_id, correlation_id FROM operational_event
+           WHERE aggregate_type = 'flight' AND aggregate_id = ? AND aggregate_version = ?
+             AND event_type = 'FlightChanged'""",
+        (flight["flight_id"], flight["version"]),
+    ).fetchone()
+    if event is not None:
+        crew_rest.reconcile_flight_change(conn, flight["flight_id"], flight["flight_status"],
+                                         actor=actor, flight_event=event["event_id"],
+                                         correlation=event["correlation_id"])

@@ -2,20 +2,24 @@
 
 Owner: Mikey · Length: one table of 12-15 items
 
-*This is the prioritised work needed to deliver the full SkyConnect system for real, not a record of the prototype. Write 12-15 items. There must be at least one for each area in the "Area" column below; add more rows where an area needs splitting. "Requirement ID" is from Assignment 1 (use "All" for cross-cutting items). "Priority" is High, Medium or Low (or MoSCoW). "Estimate" is in hours and must add up to the hours used in section 12. "Sprint" is 1-4 and must match section 11.*
+This plan estimates delivery of the SkyConnect system for the Miami pilot described in Assignment 3. Assignment 1 §4 supplies the MoSCoW priorities. Each estimate is in **person-hours** and splits development work and testing effort. The plan assumes a staffed team, access to vendor test environments and authoritative test data by Sprint 3, and operations, security, and compliance reviewers available for acceptance. Live rollout depends on those approvals and on verified vendor and field readiness. The current Flask/SQLite prototype supplies workflow and regression evidence for the plan. [Prototype coverage](06-traceability.md)
 
 | ID | Product Backlog Item | Area | Requirement ID | Priority | Estimate | Sprint |
 |---|---|---|---|---|---|---|
-| PB-01 | | Requirements/design | | | | |
-| PB-02 | | Wireframes | | | | |
-| PB-03 | | Database | | | | |
-| PB-04 | | Backend/API | | | | |
-| PB-05 | | Frontend | | | | |
-| PB-06 | | Backend/API | | | | |
-| PB-07 | | Security | | | | |
-| PB-08 | | Integration | | | | |
-| PB-09 | | Functional testing | | | | |
-| PB-10 | | Non-functional testing | | | | |
-| PB-11 | | Acceptance testing | | | | |
-| PB-12 | | Documentation | | | | |
-| PB-13 | | Final demonstration | | | | |
+| PB-01 | Agree the Miami pilot requirements, architecture boundaries, safety acceptance criteria, and vendor and operational dependencies. | Requirements/design | All | Must Have | 70 dev + 12 test = 82 h | 1 |
+| PB-02 | Validate accessible wireframes for passenger recovery, dispatch, crew assignment and briefing, and gate workflows. Review the failure and offline states with role representatives. | Wireframes | FR-PAX-01, FR-SCH-01, FR-CREW-04, FR-GATE-01, NFR-USA-01 | Must Have | 60 dev + 20 test = 80 h | 1 |
+| PB-03 | Establish the app foundation, gateway and service contracts, PostgreSQL migrations, seed fixtures, transactional outbox, and versioned audit records. Verify constraints and atomic writes before core workflows use them. | Database | FR-PAX-03, FR-CREW-01, FR-SCH-05, NFR-SEC-03 | Must Have | 100 dev + 28 test = 128 h | 1 |
+| PB-04 | Build dispatch APIs and the operations view for flight, aircraft, crew and gate state, maintenance impacts, delay and cancellation, and authorized overrides with an audit trail. | Backend/API | FR-SCH-01, FR-SCH-02, FR-SCH-05, FR-GATE-01, NFR-SAFE-01 | Must Have | 115 dev + 30 test = 145 h | 2 |
+| PB-05 | Build role-specific passenger, crew, dispatch, and gate views against the agreed APIs. Verify accessible status, four-language passenger flows, and pending versus confirmed states. | Frontend | FR-PAX-01, FR-PAX-04, FR-CREW-04, FR-GATE-01, NFR-USA-01, NFR-USA-02 | Must Have | 75 dev + 20 test = 95 h | 2 |
+| PB-06 | Identify delayed, cancelled, gate-changed, and missed-connection passengers. Deliver localized alerts with fallback, honor consent, and support passenger and agent recovery, confirmation, boarding passes, and eligible benefits. Handle denied boarding with an audit trail. | Backend/API | FR-PAX-02, FR-PAX-03, FR-PAX-05, FR-DIS-02, FR-DIS-03, NFR-COMP-02 | Must Have | 120 dev + 35 test = 155 h | 2 |
+| PB-14 | Build automatic crew assignment, a versioned Part 117 duty/rest rules engine, gap detection, and scheduler replacement with revalidation and individual notice. Supply the crew schedule, briefing, and check-in APIs. | Backend/API | FR-CREW-01, FR-CREW-02, FR-CREW-03, FR-CREW-04, NFR-COMP-01 | Must Have | 130 dev + 35 test = 165 h | 2 |
+| PB-07 | Integrate centralized identity, staff MFA, least privilege, encryption, privacy controls, and access auditing. Validate role and data boundaries before shared environment acceptance. | Security | NFR-SEC-01, NFR-SEC-02, NFR-SEC-03, NFR-SEC-04, NFR-SEC-05 | Must Have | 120 dev + 40 test = 160 h | 3 |
+| PB-08 | Connect Sabre, Amadeus, ACARS, MRO, and notification providers through secure adapters. Contract-test confirmed write-back, fallback, idempotent retries, and reconciliation of uncertain responses. | Integration | FR-INT-01, FR-INT-02, FR-INT-03, FR-INT-04, FR-PAX-02, NFR-INT-01 | Must Have | 170 dev + 55 test = 225 h | 3 |
+| PB-15 | Integrate gate updates and outage fallback, crew offline check-in and synchronization, operational and compliance reporting, and dispatch failover. Fit baggage scanning and rerouting after safety and recovery paths are stable. | Integration | FR-SCH-04, FR-CREW-04, FR-GATE-01, FR-GATE-05, FR-BAG-01, FR-BAG-02, FR-RPT-01, FR-RPT-03, FR-RPT-04, NFR-REL-01, NFR-REL-02, NFR-REL-03, NFR-REL-04 | Must Have | 250 dev + 85 test = 335 h | 3 |
+| PB-09 | Run functional and integration regressions across all roles. Verify concurrent seat and crew changes, rollback, stale state, external failures, and audit integrity. Fix and retest defects. | Functional testing | All | Must Have | 65 dev + 95 test = 160 h | 4 |
+| PB-10 | Measure provider notification latency and operational load. Check offline recovery, failover, accessibility, security, and the target of 620 daily segments. Record evidence and fix blocking failures. | Non-functional testing | NFR-PERF-01, NFR-PERF-02, NFR-REL-01, NFR-REL-03, NFR-SEC-03, NFR-USA-01, NFR-SCALE-01 | Must Have | 55 dev + 85 test = 140 h | 4 |
+| PB-11 | Run Miami pilot acceptance with dispatch, crew, gate, recovery, security, and compliance representatives. Review rule validation, denied requests, data protection, and fallback before signing off. | Acceptance testing | All | Must Have | 40 dev + 55 test = 95 h | 4 |
+| PB-12 | Prepare the staged deployment, rollback, and support runbooks, operator training, editable diagrams, and traceability evidence. Document escalation and ownership for the pilot. | Documentation | NFR-REL-05, NFR-USA-03 | Must Have | 60 dev + 25 test = 85 h | 4 |
+| PB-13 | Rehearse and deliver the end-to-end demonstration with two roles, database evidence, authorization, error handling, traceability, and a verified AI correction. Package the handoff evidence. | Final demonstration | All | Must Have | 20 dev + 20 test = 40 h | 4 |
+
+**Total estimated effort** is 1,450 development hours and 640 testing hours, or **2,090 hours**. Assignment 1’s Should Have baggage work in PB-15 follows its Must Have gates. Predictive disruption modeling and interline baggage tracking remain Phase Two items (FR-DIS-01 and FR-BAG-05). [Sprint allocation](11-sprint-plan.md)

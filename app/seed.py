@@ -18,6 +18,7 @@ from typing import Optional
 
 from werkzeug.security import generate_password_hash
 
+from .crew_eligibility import RULESET_VERSION, duty_period
 from .db import to_ts, transaction, utc_now
 
 _NAMESPACE = uuid.UUID("5c1f6f0e-3d0b-4c57-9d51-0a1b2c3d4e5f")
@@ -25,14 +26,6 @@ _NAMESPACE = uuid.UUID("5c1f6f0e-3d0b-4c57-9d51-0a1b2c3d4e5f")
 # PBKDF2 is available in every Python build. Werkzeug's default (scrypt) is
 # missing from some macOS system Pythons, which would break setup there.
 PASSWORD_METHOD = "pbkdf2:sha256:600000"
-
-# Prototype crew-rest ruleset identifier stored on every assignment.
-RULESET_VERSION = "P117-PROTO-0.1"
-
-# A pilot's duty period around a flight: report one hour before departure,
-# released thirty minutes after arrival.
-REPORT_BEFORE_DEPARTURE = timedelta(minutes=60)
-RELEASE_AFTER_ARRIVAL = timedelta(minutes=30)
 
 SEATS_PER_AIRCRAFT = 76
 
@@ -223,6 +216,7 @@ def seed(conn: sqlite3.Connection, now: Optional[datetime] = None) -> dict:
         for number, _o, _d, _a, dep_hours, block_hours, _g, _s in FLIGHTS:
             departure = base + timedelta(hours=dep_hours)
             arrival = departure + timedelta(hours=block_hours)
+            report, release = duty_period(departure, arrival)
             for crew_key, role in zip(ROSTER[number], ("CAPTAIN", "FIRST_OFFICER")):
                 assignment_count += 1
                 conn.execute(
@@ -230,8 +224,8 @@ def seed(conn: sqlite3.Connection, now: Optional[datetime] = None) -> dict:
                     " assigned_role, compliance_status, ruleset_version, assigned_by, assigned_at)"
                     " VALUES (?, ?, ?, ?, ?, ?, 'LEGAL', ?, ?, ?)",
                     (stable_id("assignment", f"{number}:{crew_key}"), flight_ids[number],
-                     stable_id("crew", crew_key), to_ts(departure - REPORT_BEFORE_DEPARTURE),
-                     to_ts(arrival + RELEASE_AFTER_ARRIVAL), role, RULESET_VERSION, scheduler_id, created),
+                     stable_id("crew", crew_key), to_ts(report), to_ts(release),
+                     role, RULESET_VERSION, scheduler_id, created),
                 )
 
         summary = {

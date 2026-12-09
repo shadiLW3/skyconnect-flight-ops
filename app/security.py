@@ -38,7 +38,7 @@ def _check_csrf() -> None:
         return
     expected = session.get("csrf", "")
     sent = request.form.get("csrf_token", "")
-    if not expected or not sent or not hmac.compare_digest(sent, expected):
+    if not expected or not sent or not sent.isascii() or not hmac.compare_digest(sent, expected):
         abort(400)
 
 

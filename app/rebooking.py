@@ -1,7 +1,7 @@
 """Passenger rebooking orchestration under the caller's write lock."""
 from . import audit, reservation
 from .db import new_id, now_ts
-from .disruption import record_event
+from .events import record_event
 
 
 def latest(conn, booking_id):

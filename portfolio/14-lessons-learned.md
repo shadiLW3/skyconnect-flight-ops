@@ -12,4 +12,7 @@ The last-seat scenario shows how an accurate seat count can become stale before 
 
 ## Mikey
 
+The regression tests showed how a saved delay could look correct on the flight board while the crew check still used an outdated release time.
+The forged replacement-choice check also showed why confirmation must recheck eligibility on the server. I would test both cases earlier in the next AI-assisted workflow.
+
 ## Tijanni
