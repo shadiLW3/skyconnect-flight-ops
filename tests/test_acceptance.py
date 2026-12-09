@@ -132,6 +132,8 @@ BAD_DISRUPTIONS = {
     "a decimal": ({"minutes": "4.5"}, "whole number of minutes", "minutes_not_a_whole_number"),
     "digits from another script": ({"minutes": "４５"}, "whole number of minutes", "minutes_not_a_whole_number"),
     "a formula": ({"minutes": "45+45"}, "whole number of minutes", "minutes_not_a_whole_number"),
+    "a plus sign": ({"minutes": "+90"}, "whole number of minutes", "minutes_not_a_whole_number"),
+    "an underscore, which Python reads as 90": ({"minutes": "9_0"}, "whole number of minutes", "minutes_not_a_whole_number"),
     "no minutes": ({"minutes": ""}, "Enter the delay in minutes", "minutes_missing"),
     "blank reason": ({"reason": "   "}, "Enter a reason for the change", "reason_missing"),
     "no reason field": ({"reason": None}, "Enter a reason for the change", "reason_missing"),
