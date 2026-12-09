@@ -19,6 +19,7 @@ Stages are built in order; each builds on the one before.
 - [ ] Read `docs/DESIGN_CHANGES.md` (where the prototype differs from Assignment 3 and why)
 - [ ] Two or three lines of your own in `portfolio/14-lessons-learned.md`
 - [ ] One team demo rehearsal. Anyone can be asked about any of the eight demo items: login, two roles, one complete workflow, database interaction, authorization, error handling, requirement traceability, one AI problem and its correction
+- [ ] Demo split agreed. Suggested: Shadi login and the two roles; Tarek the complete workflow and database interaction; Mikey requirement traceability and the crew-rest conflict; Tijanni authorization, error handling, and one AI problem and its correction
 - [ ] Your individual peer evaluation (submitted separately; required)
 
 ## Your build stage
@@ -70,10 +71,12 @@ Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use c
   - [x] `jordan.blake@example.com` (SC210, not delayed) gets no notice and no rebooking offer
 - [x] Screenshots added to section 5 and [acceptance checks recorded](STAGE_3_RESULTS.md)
 - [x] Pull request opened and merged
+- [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
 - [x] `01-executive-summary.md`
 - [x] `02-skyconnect-problem.md`
 - [x] `03-key-requirements.md`
 - [x] `04-architecture-and-database.md`, with the editable diagram files in `portfolio/diagrams/`
+- [ ] Sequence diagram of the rebooking workflow as built, revised from your Assignment 2 diagram, added to `04-architecture-and-database.md` with its editable file in `portfolio/diagrams/`
 - [x] `13-feedback-and-improvements.md`
 
 ## Mikey Ulleweit
@@ -96,6 +99,7 @@ Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use ca
   - [x] The dispatcher's dashboard shows the new SC402 captain
 - [x] Problems logged and three application screenshots added to section 5
 - [x] Pull request opened and merged after approval
+- [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
 - [x] `06-traceability.md` (matrix, design changes, Architecture Decision Log note for Stage 4)
 - [x] `10-product-backlog.md` (12-15 items for delivering the full system)
 - [x] `11-sprint-plan.md` (3-week sprints)
@@ -121,6 +125,7 @@ Stage 5, hardening and tests (`stage-5-hardening`).
   - [ ] 7 Failure condition: reservation system unavailable gives "pending" and a friendly message
   - [ ] 8 Non-functional (NFR-PERF-01): all 58 passengers on SC101 are notified in under 90 seconds; record the measured time
 - [ ] Problems logged, pull request merged, screenshots added
+- [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
 - [ ] `08-testing.md`
 - [ ] `09-ai-problems.md` (at least three, from `docs/AI_ISSUES.md`)
 - [ ] `11-timeline.md` (uses Mikey's sprint plan)
