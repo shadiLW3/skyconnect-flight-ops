@@ -14,7 +14,7 @@ SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
 # Bump whenever schema.sql changes shape. The number is stamped into every
 # database file, so an old file is detected instead of failing mid-request.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class SchemaMismatch(RuntimeError):
@@ -55,6 +55,10 @@ def connect(path: str) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     # SQLite leaves foreign keys off unless each connection turns them on.
     conn.execute("PRAGMA foreign_keys = ON")
+    # With this on, a REPLACE that removes a row fires that table's DELETE
+    # triggers too. The audit log does not depend on it (its own INSERT
+    # trigger blocks overwrites on any connection); this is a second layer.
+    conn.execute("PRAGMA recursive_triggers = ON")
     return conn
 
 

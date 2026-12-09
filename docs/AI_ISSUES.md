@@ -75,3 +75,24 @@ Final brief, Part 7: at least three meaningful problems, each as Problem → Why
 ### Stage 4 acceptance recheck
 
 The 122-test Phase 4 suite reran the regression checks for issues 5–7. The separate Chrome acceptance run verified the revised-delay workflow, the refusal of a manipulated candidate choice, the successful replacement, and the audit records. The Phase 4 review found no additional AI defect to record. [Stage 4 verification](STAGE_4_RESULTS.md)
+
+## 8. The append-only audit log could be overwritten (stage 1, found in the stage 1 review)
+
+**Problem.** The audit table had triggers refusing every UPDATE and DELETE, and a test proving both. But SQLite's `INSERT OR REPLACE` resolves a key conflict by deleting the existing row without firing the DELETE trigger. One statement naming an existing `audit_id` replaced that audit record with new content. The review reproduced it on a seeded database: the first audit row's action became `TAMPERED`.
+
+**Why it mattered.** The audit log is the evidence for every override, refusal and sign-in (FR-RPT-04, NFR-SEC-03), and the portfolio states that it cannot be edited. The existing test passed because it only tried the two statements the triggers were written for.
+
+**Corrective action.** Claude, checking the specification line "the audit log is append-only" against statements other than the two already tested. A third trigger now refuses any INSERT that names an `audit_id` already in use, and every connection the app opens also turns on recursive triggers so a REPLACE fires the DELETE trigger as a second layer. A regression test attempts the overwrite two ways through a plain `sqlite3` connection, to show the rule lives in the database and not in an app setting.
+
+**Result.** Both overwrite attempts are refused with "audit_log is append-only", the original row is unchanged, and ordinary inserts still work. Dropping the table or its triggers is still possible for anyone who can run arbitrary SQL against the file; in production the application's database role would not hold that right.
+
+## 9. The one-format rule for timestamps covered 6 of 28 columns and accepted impossible values (stage 1, found in the stage 1 review)
+
+**Problem.** The schema comment said every timestamp is stored in one UTC format and that the database rejects anything else. Only six columns (the four flight times and the two crew duty times) had a check, so the other 22, including every `created_at`, the session times, the event times and the audit time, accepted any text. The check itself only matched the shape `____-__-__T__:__:__Z`, so `abcd-ef-ghTij:kl:mnZ` and `2026-13-45T99:99:99Z` were accepted too.
+
+**Why it mattered.** Crew-rest gaps, the 90-second notification measure, session expiry, lockout and event ordering all compare these values as text, which is only correct if every one of them is a real instant in the one format. A single badly formatted value would sort wrongly without any error.
+
+**Corrective action.** Found by Claude counting the checks against the columns. All 28 timestamp columns now carry a named CHECK that accepts a value only if SQLite's own `strftime()` reproduces it exactly. The first version of that fix was itself incomplete: the review's list of bad values showed that SQLite's parser accepts `24:00:00` and a signed year, so two further terms (hour below 24, length exactly 20) were added. A test tries sixteen malformed values against every column and requires that column's own named constraint to be the one that refuses it; another test fails if a timestamp column is ever added without being listed.
+
+**Result.** 28 of 28 columns enforce the format. The existing application code already wrote the correct format everywhere, so no stored behaviour changed and the earlier 122 tests pass unmodified. The schema version moved to 3, so an older database file is reported with the instruction to run `python manage.py reset-db`.
+
