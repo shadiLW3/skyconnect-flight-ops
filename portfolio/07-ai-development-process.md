@@ -28,15 +28,22 @@ Prompts are quoted as they were sent. The long stage 4 and review prompts are sh
 
 ![The stage 1 review prompt as sent in the Claude chat: a six-line specification and the instruction to name the code and the test for each line](images/prompt-stage1-review.png)
 
-The stage 1 review prompt as it was sent. It gives the specification line by line and asks for the code and the proving test for each. What came back: two database fixes (the audit log could be overwritten; the timestamp rule covered 6 of 28 columns) and 84 new tests, recorded as AI issues 8 and 9.
+The stage 1 review prompt as it was sent. It gives the specification line by line and asks for the code and the proving test for each.
+
+![The end of Claude's reply to the stage 1 review prompt: the two places the code fell short, the change made for each, and 206 tests passing](images/reply-stage1-review.png)
+
+The end of the reply to that prompt: the two places the code fell short (the audit log could be overwritten; the timestamp rule covered 6 of 28 columns), the change made for each, and the suite at 206 passed. These are AI issues 8 and 9.
 
 ![The stage 2 review prompt as sent in the Claude chat: requirements NFR-SEC-03, FR-SCH-01, FR-PAX-01 and an eight-line security specification](images/prompt-stage2-review.png)
 
-The stage 2 review prompt as it was sent, tied to the requirement ids it covers. Its closing lines are below the edge of the window; the full text is in `docs/PROMPT_LOG.md`. What came back: four security fixes and 63 new tests, recorded as AI issues 10 to 13. The running result is in section 5.
+The stage 2 review prompt as it was sent, tied to the requirement ids it covers. Its closing lines are below the edge of the window; the full text is in `docs/PROMPT_LOG.md`.
 
-*Still needed, to reach three to five in total, each showing a prompt and what came back:*
+![The end of Claude's reply to the stage 2 review prompt: specification lines mapped to threat, function and test, the four real problems found, and 269 tests passing](images/reply-stage2-review.png)
 
-- *Shadi: the reply to either review prompt (the table of specification lines, code and tests).*
+The end of the reply to that prompt: each specification line with the threat it addresses, the function that implements it and the test that proves it, then the four real problems found and fixed (AI issues 10 to 13), and the suite at 269 passed. The running result is in section 5.
+
+*Four screenshots are in, which meets the brief's three to five. Still wanted, each showing a prompt and what came back:*
+
 - *Tarek: the stage 3 prompt in Codex with its result.*
 - *Mikey: one stage 4 prompt in Codex with its response, diff or test output.*
 - *Stage 5: the stage 5 request in the Claude chat with its result.*

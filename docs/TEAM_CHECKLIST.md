@@ -46,7 +46,7 @@ Each file in `portfolio/` already has the headings and tables the brief requires
   - [x] A passenger cannot open another passenger's booking
   - [x] A saved copy of the session cookie stops working after sign-out
 - [x] Run each later stage's brief when its owner sends it, and pass back fixes
-- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; two prompt screenshots added; still needs one each from Tarek and Mikey
+- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; four screenshots added (two prompts with their replies); one each from Tarek and Mikey still wanted
 - [x] `15-ai-declaration.md`: filled in through stage 5
 - [x] Run instructions confirmed from a fresh copy of the repo
 - [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
