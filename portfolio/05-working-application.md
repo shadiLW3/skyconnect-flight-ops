@@ -50,6 +50,18 @@ After dispatch delays SC101 by 90 minutes, the scheduler sees Elena Marlowe’s 
 
 ## Stage 5: validation, refusals and error pages (Tijanni)
 
+![Operations dashboard showing two specific validation messages after a delay of 0 minutes with no reason was submitted](images/stage5-validation-messages.png)
+
+A delay of 0 minutes with no reason, sent with the browser's own checks switched off, is refused by the server with one message per problem and SC101 stays On Time (FR-SCH-01, input validation). The refusal is written to the audit log.
+
+![Lucia's booking showing a pending rebooking to SC103 while the reservation system is unavailable](images/stage5-rebooking-pending.png)
+
+With the reservation system unavailable, Lucia's request is recorded as pending and her original SC101 booking stays on file; pressing the button again resolves the same request instead of creating a second one (FR-PAX-03, FR-INT-01).
+
+![Friendly error page saying nothing was changed, shown when the database refused a write during a rebooking](images/stage5-friendly-error.png)
+
+When the database refuses a write half-way through a rebooking, the whole transaction is rolled back and the passenger sees this page instead of a stack trace. Afterwards his booking was still on SC101 and the seat counts were unchanged at 58 and 41.
+
 ## How to run it
 
 See the README: four commands, then <http://127.0.0.1:8000>.

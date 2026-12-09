@@ -136,3 +136,23 @@ The 122-test Phase 4 suite reran the regression checks for issues 5–7. The sep
 
 **Result.** A test registers an undecorated route at run time and confirms it is closed to a visitor and to all three roles, by GET and by POST, and that its code never runs. A second test builds the whole access matrix from the route table (every protected route, every role, plus signed-out) so routes added later are covered without editing the test.
 
+## 14. The delay field accepted values that were not plain numbers, and every mistake got one message (stage 3 code, found in stage 5, missing validation)
+
+**Problem.** The delay form read the minutes with Python's `int()`. That accepts more than the form's number box does: `9_0` is read as 90, `+90` as 90, and digits from other scripts such as `４５` as 45. Whatever was wrong with a submission, the dispatcher saw the same sentence: "Enter a reason and, for a delay, 1–1440 minutes after scheduled departure."
+
+**Why it mattered.** One accepted delay notifies 58 passengers, marks their bookings disrupted and moves crew duty times. The server has to accept exactly what the form says it accepts, because the browser's own checks can be switched off. A single catch-all message also does not tell a dispatcher under time pressure which field to fix.
+
+**Corrective action.** The stage 5 brief asked for server-side validation of every form with specific messages. Claude noticed the `int()` call while reading the form handler against the brief's wording ("integer delay 1–1440 minutes") and confirmed it by running `int()` on those values. A small validation module now accepts only plain digits, and each field has its own check and message; all problems on a form are reported together.
+
+**Result.** T04 submits -10, 0, 1441, letters, a decimal, a formula, `+90`, `9_0` and `４５`, plus blank, over-long and multi-line reasons and an unknown action. Each is refused with its own message and no table changes. Putting `int()` back makes the test fail. The existing stage 3 test for an invalid delay passes unchanged.
+
+## 15. A refused request with an altered id left no record (stages 3 and 4 code, found in stage 5)
+
+**Problem.** Posting the delay form to a flight id that did not exist returned a plain "not found". Submitting a rebooking with a flight that was never offered (another route, the same flight, an id that is not an id) returned a generic message. A booking that was not eligible was refused silently. None of these wrote an audit record.
+
+**Why it mattered.** An id in a form or an address can only differ from what the page offered if someone changed it. Those are the refusals a security review most wants to see, and the brief requires them to be audited.
+
+**Corrective action.** Each refusal now writes a record next to the success action it mirrors: `FLIGHT_CHANGE_REFUSED` and `REBOOKING_REFUSED`, alongside stage 4's existing `CREW_REASSIGNMENT_DENIED`. The record holds who, which flight or booking, and a reason code. It never holds what was typed. The choice of flight or pilot must be exactly one well-formed id before it is looked up.
+
+**Result.** T04 and T06 check that every altered flight, booking-choice and pilot id is refused with a friendly message, changes nothing and leaves one audit record with the expected reason.
+
