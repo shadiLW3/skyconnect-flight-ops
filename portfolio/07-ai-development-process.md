@@ -26,9 +26,17 @@ Prompts are quoted as they were sent. The long stage 4 and review prompts are sh
 
 ## Screenshots
 
-*Still needed, three to five in total, each showing a prompt as it was sent and what came back:*
+![The stage 1 review prompt as sent in the Claude chat: a six-line specification and the instruction to name the code and the test for each line](images/prompt-stage1-review.png)
 
-- *Shadi: the stage 1 or stage 2 prompt in the Claude chat with the reply that lists what was built.*
+The stage 1 review prompt as it was sent. It gives the specification line by line and asks for the code and the proving test for each. What came back: two database fixes (the audit log could be overwritten; the timestamp rule covered 6 of 28 columns) and 84 new tests, recorded as AI issues 8 and 9.
+
+![The stage 2 review prompt as sent in the Claude chat: requirements NFR-SEC-03, FR-SCH-01, FR-PAX-01 and an eight-line security specification](images/prompt-stage2-review.png)
+
+The stage 2 review prompt as it was sent, tied to the requirement ids it covers. Its closing lines are below the edge of the window; the full text is in `docs/PROMPT_LOG.md`. What came back: four security fixes and 63 new tests, recorded as AI issues 10 to 13. The running result is in section 5.
+
+*Still needed, to reach three to five in total, each showing a prompt and what came back:*
+
+- *Shadi: the reply to either review prompt (the table of specification lines, code and tests).*
 - *Tarek: the stage 3 prompt in Codex with its result.*
 - *Mikey: one stage 4 prompt in Codex with its response, diff or test output.*
 - *Stage 5: the stage 5 request in the Claude chat with its result.*
