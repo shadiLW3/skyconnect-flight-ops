@@ -80,24 +80,27 @@ Stage 3, passenger rebooking (`stage-3-rebooking`). From your Assignment 2 use c
 
 Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use case "Detect and Resolve Crew Coverage Gap".
 
-- [ ] Brief. It must cover:
+- [x] [Brief](STAGE_4_BRIEF.md). It must cover:
   - A delay moves the pilots' duty periods, and rest is rechecked before each of their next duties
   - The rule: at least 10 hours between release from one duty and reporting for the next (prototype ruleset `P117-PROTO-0.1`, a simplified FAA Part 117)
   - A conflict flags the assignment and alerts the crew scheduler
   - The scheduler sees only legal replacements (rated, available, rested), picks one and confirms; the choice is rechecked at that moment
   - The old assignment is marked replaced; an event and an audit record say who, when and why
   - No legal replacement: the gap stays open and goes to dispatch. An illegal assignment can never be saved
-- [ ] Checks:
-  - [ ] Dispatcher delays SC101 by 20 minutes: no crew alert (the captain still has over 10 hours before SC402)
-  - [ ] Delay of 90 minutes instead: `crew@skyconnect.test` sees an alert that Capt. Elena Marlowe's SC402 assignment has 9 hours of rest and needs 10; the roster shows it as "Conflict"
-  - [ ] Replacements for SC402 captain offer Tomas Ibarra, and exclude Priya Nand (too little rest after SC212), Marcus Oyelaran (not rated on the E175) and Hannah Lindqvist (on leave), each with the reason
-  - [ ] Assigning Tomas Ibarra: SC402 shows him as captain and "Legal", the alert is resolved, the old assignment is marked replaced
-  - [ ] Forcing an illegal choice by editing the form in the browser's developer tools is refused
-  - [ ] The dispatcher's dashboard shows the new SC402 captain
-- [ ] Problems logged, pull request merged, screenshots added
-- [ ] `06-traceability.md` (matrix, design changes, Architecture Decision Log note)
-- [ ] `10-product-backlog.md` (12-15 items for delivering the full system)
-- [ ] `11-sprint-plan.md` (3-week sprints)
+- [x] [Checks](STAGE_4_RESULTS.md):
+  - [x] Dispatcher delays SC101 by 20 minutes: no crew alert (the captain still has over 10 hours before SC402)
+  - [x] Delay of 90 minutes instead: `crew@skyconnect.test` sees an alert that Capt. Elena Marlowe's SC402 assignment has 9 hours of rest and needs 10; the roster shows it as "Conflict"
+  - [x] Replacements for SC402 captain offer Tomas Ibarra, and exclude Priya Nand (too little rest after SC212), Marcus Oyelaran (not rated on the E175) and Hannah Lindqvist (on leave), each with the reason
+  - [x] Assigning Tomas Ibarra: SC402 shows him as captain and "Legal", the alert is resolved, the old assignment is marked replaced
+  - [x] Forcing an illegal choice by editing the form in the browser's developer tools is refused
+  - [x] The dispatcher's dashboard shows the new SC402 captain
+- [x] Problems logged and three application screenshots added to section 5
+- [ ] Pull request opened and merged after approval
+- [x] `06-traceability.md` (matrix, design changes, Architecture Decision Log note for Stage 4)
+- [x] `10-product-backlog.md` (12-15 items for delivering the full system)
+- [x] `11-sprint-plan.md` (3-week sprints)
+- [x] Mikey’s contribution to `14-lessons-learned.md`
+- [ ] Refresh applicable traceability evidence after Stage 5 is merged
 
 ## Tijanni Clarke
 

@@ -41,3 +41,37 @@ Final brief, Part 7: at least three meaningful problems, each as Problem → Why
 **Corrective action.** Record the unresolved adapter outcome on the existing attempt and add an audit entry keyed to that attempt. Reuse the same attempt and key when the passenger checks its status again.
 
 **Result.** The outage and ambiguous-response regression check verified that retries left the booking unchanged and produced one confirmation after recovery. The pending attempt records its cause during the unresolved period.
+
+## 5. A previously saved delay could leave stale crew duty times (stage 4)
+
+**Problem.** The first crew-rest implementation shifted only the flight in the current request. A delay saved in Stage 3 already had revised flight estimates, but its crew duties still used the original times. Repeating that delay returned before the crew check, and delaying the following flight checked rest against the stale release. Codex reproduced both paths in regression cases that first saved the delay with crew reconciliation disabled to reproduce Stage 3 data.
+
+**Why it mattered.** Two regression cases reproduced a missed SC402 conflict. The recheck saw 10 hours 30 minutes of rest when the saved SC101 delay left 9 hours, and it saw 10 hours 45 minutes when a subsequent SC402 delay left 9 hours 15 minutes.
+
+**Corrective action.** Align delayed duties in each affected pilot’s roster with their stored flight estimates before evaluating rest. On an exact replay, run the crew check with the original flight event and keep the Stage 3 passenger-delivery guard in place.
+
+**Result.** Both cases passed after the correction. The replay kept one flight event and the original 58 passenger notices, and both cases produced the expected SC402 conflict.
+
+## 6. A malformed CSRF token returned a server error (stage 4)
+
+**Problem.** A replacement confirmation with a non-ASCII form token reached the existing string comparison in the global CSRF check and raised `TypeError`. Codex observed the `500` in a focused test of malformed tokens on the confirmation route.
+
+**Why it mattered.** The confirmation made no roster change, but a malformed request received a server error instead of the standard bad-request response.
+
+**Corrective action.** Reject non-ASCII tokens before calling the constant-time comparison. Keep the same token and error-handler infrastructure.
+
+**Result.** The protected confirmation test now verifies `400` for missing, incorrect ASCII, and non-ASCII tokens. The original assignment remains active after each refusal.
+
+## 7. A reordered duty produced an inaccurate rejection reason (stage 4)
+
+**Problem.** The first eligibility checker said a pilot would already be on the proposed duty when reporting for the next scheduled flight. With a long enough delay, the next flight’s entire duty could finish before the proposed duty began. Codex reproduced the misleading message with a test that moved the proposed duty past the following scheduled duty.
+
+**Why it mattered.** The pilot still failed the rest check in scheduled duty order, but the message incorrectly implied the duty intervals overlapped.
+
+**Corrective action.** Describe the report time falling before the proposed release. Reserve the overlap reason for duty intervals that intersect.
+
+**Result.** The reordered-duty test now expects the timing explanation only. A separate test continues to verify the overlap explanation when the duty intervals intersect.
+
+### Stage 4 acceptance recheck
+
+The 122-test Phase 4 suite reran the regression checks for issues 5–7. The separate Chrome acceptance run verified the revised-delay workflow, the refusal of a manipulated candidate choice, the successful replacement, and the audit records. The Phase 4 review found no additional AI defect to record. [Stage 4 verification](STAGE_4_RESULTS.md)

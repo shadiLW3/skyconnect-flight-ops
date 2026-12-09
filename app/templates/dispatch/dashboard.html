@@ -4,6 +4,15 @@
 <h1>Operations dashboard</h1>
 <p class="lede">Every flight with its aircraft, crew and gate in one view. Times are UTC.</p>
 
+{% if crew_gaps %}
+<section class="notice notice-error">
+  <h2>Open crew coverage gaps</h2>
+  <ul>
+    {% for gap in crew_gaps %}<li>{{ gap.message }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <table class="board">
   <caption class="visually-hidden">Flights with status, gate, aircraft, crew and load</caption>
   <thead>
