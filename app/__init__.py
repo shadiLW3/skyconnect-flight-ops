@@ -56,6 +56,12 @@ def create_app(test_config: Optional[dict] = None) -> Flask:
         # be sent by every browser. Set SKYCONNECT_HTTPS=1 behind HTTPS.
         SESSION_COOKIE_SECURE=os.environ.get("SKYCONNECT_HTTPS") == "1",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        RESERVATION_MODE=os.environ.get("SKYCONNECT_RESERVATION_MODE", "available"),
+        NOTIFICATION_FAILED_CHANNELS=frozenset(
+            channel.strip().upper()
+            for channel in os.environ.get("SKYCONNECT_FAILED_CHANNELS", "").split(",")
+            if channel.strip()
+        ),
         MAX_CONTENT_LENGTH=64 * 1024,  # no form here needs more than this
     )
     if test_config:

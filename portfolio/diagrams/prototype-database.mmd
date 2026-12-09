@@ -1,0 +1,100 @@
+erDiagram
+    PASSENGER o|--o| APP_USER : "optional passenger account"
+    APP_USER ||--o{ USER_SESSION : opens
+    APP_USER ||--o{ REBOOKING : requests
+    APP_USER ||--o{ CREW_ASSIGNMENT : assigns
+    APP_USER o|--o{ AUDIT_LOG : acts
+    APP_USER o|--o{ OPS_ALERT : resolves
+    PASSENGER ||--o{ BOOKING_REFERENCE : holds
+    PASSENGER ||--o{ NOTIFICATION : receives
+    FLIGHT ||--o| EXT_SEAT_INVENTORY : has
+    FLIGHT ||--o{ BOOKING_REFERENCE : carries
+    FLIGHT ||--o{ REBOOKING : "origin flight"
+    FLIGHT ||--o{ REBOOKING : "replacement flight"
+    FLIGHT ||--o{ CREW_ASSIGNMENT : staffs
+    FLIGHT o|--o{ NOTIFICATION : concerns
+    FLIGHT o|--o{ OPS_ALERT : concerns
+    CREW_MEMBER ||--o{ CREW_ASSIGNMENT : serves
+    CREW_ASSIGNMENT o|--o{ OPS_ALERT : flags
+    BOOKING_REFERENCE ||--o{ REBOOKING : changes
+    OPERATIONAL_EVENT ||--o{ NOTIFICATION : triggers
+    OPERATIONAL_EVENT o|--o{ OPS_ALERT : triggers
+
+    PASSENGER {
+        text passenger_id PK
+        text language_preference
+        integer consent_rebooking
+    }
+    APP_USER {
+        text user_id PK
+        text passenger_id FK, UK
+        text role
+    }
+    USER_SESSION {
+        text session_key_hash PK
+        text user_id FK
+        text ended_at
+    }
+    FLIGHT {
+        text flight_id PK
+        text flight_number
+        text estimated_departure
+        text flight_status
+    }
+    EXT_SEAT_INVENTORY {
+        text flight_id PK, FK
+        integer seats_sold
+        integer seats_total
+    }
+    BOOKING_REFERENCE {
+        text booking_id PK
+        text passenger_id FK
+        text flight_id FK
+        text booking_status
+    }
+    REBOOKING {
+        text rebooking_id PK
+        text booking_id FK
+        text from_flight_id FK
+        text to_flight_id FK
+        text requested_by FK
+        text idempotency_key UK
+        text external_confirmation
+    }
+    CREW_MEMBER {
+        text crew_id PK
+        text qualification
+    }
+    CREW_ASSIGNMENT {
+        text assignment_id PK
+        text flight_id FK
+        text crew_id FK
+        text assigned_by FK
+        text compliance_status
+    }
+    OPERATIONAL_EVENT {
+        text event_id PK
+        text aggregate_id
+        text event_type
+        text published_at
+    }
+    NOTIFICATION {
+        text notification_id PK
+        text passenger_id FK
+        text flight_id FK
+        text event_id FK
+        text delivery_status
+    }
+    OPS_ALERT {
+        text alert_id PK
+        text flight_id FK
+        text assignment_id FK
+        text event_id FK
+        text resolved_by FK
+    }
+    AUDIT_LOG {
+        integer audit_id PK
+        text actor_user_id FK
+        text correlation_id
+        text action
+    }

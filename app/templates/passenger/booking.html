@@ -16,5 +16,41 @@
     <div><dt>Estimated departure</dt><dd>{{ booking.estimated_departure | flight_time }}</dd></div>
     <div><dt>Estimated arrival</dt><dd>{{ booking.estimated_arrival | flight_time }}</dd></div>
   </dl>
+  {% if booking.boarding_pass_code %}
+  <p><strong>Boarding pass</strong> {{ booking.boarding_pass_code }}</p>
+  {% endif %}
+  {% if attempt and attempt.transaction_status == "CONFIRMED" and booking.booking_status == "CONFIRMED" %}
+  <p>Reservation confirmation <strong>{{ attempt.external_confirmation }}</strong></p>
+  {% endif %}
 </section>
+
+{% if eligible %}
+<section class="card">
+  <h2>Self-service rebooking</h2>
+  {% if attempt and attempt.transaction_status == "PENDING" %}
+    <p>Rebooking to {{ attempt.flight_number }} is pending. Check again to resolve the same request.</p>
+    <form method="post" action="{{ url_for('passenger.rebook', booking_id=booking.booking_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="flight_id" value="{{ attempt.to_flight_id }}">
+      <button>Check pending rebooking</button>
+    </form>
+  {% elif options %}
+    <form method="post" action="{{ url_for('passenger.rebook', booking_id=booking.booking_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset>
+        <legend>Choose a flight</legend>
+        {% for option in options %}
+        <label>
+          <input type="radio" name="flight_id" value="{{ option.flight_id }}" required>
+          {{ option.flight_number }} · {{ option.estimated_departure | flight_time }} · {{ option.seats_available }} {{ 'seat' if option.seats_available == 1 else 'seats' }} available
+        </label>
+        {% endfor %}
+      </fieldset>
+      <button>Confirm rebooking</button>
+    </form>
+  {% else %}
+    <p>No seats are currently available on alternative flights.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

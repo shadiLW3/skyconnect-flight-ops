@@ -64,7 +64,7 @@ The passwords are at the top of `app/seed.py`: `DEMO_STAFF` holds one for each s
 |---|---|---|
 | 1. Foundation: project, database schema, synthetic data, flight status board | Shadi | Done |
 | 2. Sign-in, sessions and role-based access (passenger, dispatcher, crew scheduler) | Shadi | Done |
-| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Next |
+| 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Implemented on Stage 3 branch |
 | 4. Crew rest-conflict workflow | Mikey | Planned |
 | 5. Security, validation and error-handling pass; test evidence | Tijanni | Planned |
 
@@ -102,6 +102,21 @@ portfolio/          one file per portfolio section, with the required headings a
 - **SC101 MIA to ATL** is the flight the demo delays. Four of its passengers have sign-in accounts, one per supported language (English, Spanish, Portuguese, Haitian Creole).
 - Alternatives to Atlanta: **SC103** has plenty of seats, **SC105** has exactly one, **SC107** is full.
 - SC101's captain also flies **SC402 ATL to MIA** the next morning with 10.5 hours of rest in between. Delaying SC101 by more than 30 minutes takes that below the 10-hour minimum. Among the other captains, exactly one (Tomas Ibarra) is rated, available and rested enough to take SC402.
+
+## Stage 3 demonstration
+
+Delay SC101 by 90 minutes with reason `Weather` under Operations. Sign in as
+Lucia to see the Spanish notification, open her booking, then choose SC103 and
+confirm. To demonstrate a stale offer, open Rafael and Avery's bookings in
+separate browser sessions before Avery takes SC105's last seat.
+
+Set `SKYCONNECT_RESERVATION_MODE` to `unavailable` or `unknown` before starting
+the app to demonstrate a pending request. Restart in the default mode without
+resetting the database, then use **Check pending rebooking** to retry it.
+Set `SKYCONNECT_FAILED_CHANNELS` to `PUSH` to simulate fallback or
+`PUSH,SMS,EMAIL` to simulate total delivery failure. Delivery is local and synthetic.
+The notice templates and the demo reason Weather are localized; other reasons
+appear as entered by dispatch.
 
 ## Known limits of the prototype
 

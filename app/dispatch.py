@@ -1,10 +1,11 @@
 """Dispatch: one view of every flight with its aircraft, crew and gate (FR-SCH-01)."""
 from __future__ import annotations
 
-from flask import Blueprint, render_template
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .auth import role_required
-from .db import get_db
+from .db import from_ts, get_db, now_ts, transaction
+from .disruption import change_flight
 
 bp = Blueprint("dispatch", __name__, url_prefix="/ops")
 
@@ -36,3 +37,38 @@ def dashboard():
         """
     ).fetchall()
     return render_template("dispatch/dashboard.html", flights=flights)
+
+
+@bp.post("/<flight_id>/disruption")
+@role_required("DISPATCHER")
+def disrupt(flight_id):
+    status = request.form.get("status")
+    reason = request.form.get("reason", "").strip()
+    try:
+        minutes = int(request.form.get("minutes", "")) if status == "DELAYED" else 0
+    except ValueError:
+        minutes = 0
+    if (status not in {"DELAYED", "CANCELLED"} or not 1 <= len(reason) <= 160
+            or (status == "DELAYED" and not 1 <= minutes <= 1440)):
+        flash("Enter a reason and, for a delay, 1–1440 minutes after scheduled departure.", "error")
+        return redirect(url_for("dispatch.dashboard"), code=303)
+
+    conn = get_db()
+    with transaction(conn):
+        flight = conn.execute("SELECT * FROM flight WHERE flight_id = ?", (flight_id,)).fetchone()
+        if flight is None:
+            abort(404)
+        if (flight["flight_status"] in {"CANCELLED", "DEPARTED"}
+                or flight["estimated_departure"] <= now_ts()):
+            flash("Only upcoming, active flights can be disrupted.", "error")
+        elif (status == flight["flight_status"] and reason == flight["delay_reason"]
+              and (from_ts(flight["estimated_departure"]) -
+                   from_ts(flight["scheduled_departure"])).total_seconds() == minutes * 60):
+            flash("That delay has already been recorded.", "info")
+        else:
+            count, failed = change_flight(conn, flight, status, minutes, reason, g.user)
+            flash(f"{flight['flight_number']} {status.lower()}. "
+                  f"Notified {count - failed} of {count} passengers.", "success")
+            if failed:
+                flash(f"Delivery failed for {failed} passengers.", "error")
+    return redirect(url_for("dispatch.dashboard"), code=303)

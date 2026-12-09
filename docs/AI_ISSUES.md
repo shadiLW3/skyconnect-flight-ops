@@ -31,3 +31,13 @@ Final brief, Part 7: at least three meaningful problems, each as Problem → Why
 **Corrective action.** Found by Claude tracing what happens when the sign-in redirect is applied to a form submission instead of a page view. The redirect now remembers where to return only for page views; a form submission from a signed-out user just goes to the sign-in page. A regression test reproduces the sequence.
 
 **Result.** Expired session, sign out, sign in again now lands on the user's own workspace.
+
+## 4. A pending reservation lacked a recorded cause (stage 3)
+
+**Problem.** The first Stage 3 implementation saved a PENDING rebooking when the adapter could not return a definitive answer, but it left the reason empty and recorded no audit entry for the transition.
+
+**Why it mattered.** A support reviewer could see an open request without knowing why the original booking and seat counts had been preserved.
+
+**Corrective action.** Record the unresolved adapter outcome on the existing attempt and add an audit entry keyed to that attempt. Reuse the same attempt and key when the passenger checks its status again.
+
+**Result.** The outage and ambiguous-response regression check verified that retries left the booking unchanged and produced one confirmation after recovery. The pending attempt records its cause during the unresolved period.
