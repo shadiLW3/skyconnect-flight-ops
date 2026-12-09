@@ -8,4 +8,4 @@ The requirements come from Assignment 1, and the recovery paths follow Assignmen
 
 The team used AI prompts to build the application in stages. The prompt log connects each prompt to its output, while tests and the issue log record what the team checked and corrected.
 
-Sections 11 and 12 contain the team’s three-week sprint plan and delivery cost estimate. The sprint count and total budget will be carried over from the team’s approved estimates.
+Sections 11 and 12 contain the delivery plan for the full system: four three-week sprints, 2,090 hours of development and testing, and an estimated budget of $276,510.

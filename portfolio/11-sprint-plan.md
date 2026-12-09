@@ -50,4 +50,4 @@ Four three-week sprints use the development and testing person-hours from the pr
 | 4 | 240 | 280 | 520 |
 | **Total** | **1,450** | **640** | **2,090** |
 
-Tijanni can use the sprint totals above with the final brief’s **$100/hour for both developers and testers** and **30% management/overhead on labor**. The timeline dates, staffing allocations, and complete budget, including tools and services, are in sections 11b and 12.
+Sections 11b and 12 use the sprint totals above with the final brief’s **$100/hour for both developers and testers** and **30% management/overhead on labor**. The timeline dates, staffing allocations, and complete budget, including tools and services, are in sections 11b and 12.

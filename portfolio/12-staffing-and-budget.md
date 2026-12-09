@@ -16,9 +16,9 @@ A sprint is three weeks, so one full-time person supplies about 120 hours. Labor
 
 The team peaks at seven people in sprint 3. Testing grows from one part-time tester to three as the work moves from building to verification.
 
-- Development: 1,450 hours × $100 = **$145,000**
-- Testing: 640 hours × $100 = **$64,000**
-- Management and overhead: 30% × $209,000 = **$62,700**
+- Development: 1,450 hours × \$100 = **\$145,000**
+- Testing: 640 hours × \$100 = **\$64,000**
+- Management and overhead: 30% × \$209,000 = **\$62,700**
 
 ## Tools, services and hardware
 
