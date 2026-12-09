@@ -44,6 +44,8 @@ This rebuilds the database. Do it whenever you pull a new stage (the tables may 
 python -m pytest -q
 ```
 
+327 tests. The brief's eight tests, plus one more non-functional test, are T01 to T09 in `tests/test_acceptance.py`; expected and actual results are in [`portfolio/08-testing.md`](portfolio/08-testing.md).
+
 ## Sign-in accounts (synthetic)
 
 | Role | Email | What they see after signing in |
@@ -56,7 +58,7 @@ python -m pytest -q
 | Passenger (Haitian Creole, on SC101) | `nadege.pierre@example.com` | My trips |
 | Passenger (English, on SC210) | `jordan.blake@example.com` | My trips |
 
-The passwords are at the top of `app/seed.py`: `DEMO_STAFF` holds one for each staff account, and all five passengers share `DEMO_PASSENGER_PASSWORD`. Five wrong passwords in a row lock an account for 5 minutes; `python manage.py reset-db` clears a lock.
+The passwords are at the top of `app/seed.py`: `DEMO_STAFF` holds one for each staff account, and all five passengers share `DEMO_PASSENGER_PASSWORD`. Five wrong passwords in a row lock an account for 5 minutes. The lock ends by itself; a correct password during the lock is still refused. `python manage.py reset-db` clears a lock on a demo machine.
 
 ## What works so far
 
@@ -66,7 +68,7 @@ The passwords are at the top of `app/seed.py`: `DEMO_STAFF` holds one for each s
 | 2. Sign-in, sessions and role-based access (passenger, dispatcher, crew scheduler) | Shadi | Done |
 | 3. Passenger rebooking workflow (delay, notify, rebook, confirm) | Tarek | Done |
 | 4. Crew rest-conflict workflow | Mikey | Done |
-| 5. Security, validation and error-handling pass; test evidence | Tijanni | Next |
+| 5. Security, validation and error-handling pass; test evidence | Tijanni | Done |
 
 Each stage lands as a branch that its owner reviews, runs and merges.
 
@@ -83,6 +85,7 @@ app/
   auth.py           sign-in, sign-out, sessions, role checks (the gateway/identity layer)
   security.py       CSRF tokens, response headers, error pages
   audit.py          append-only audit trail
+  validation.py     server-side checks for ids and numbers that arrive from a form or URL
   board.py          public flight status board, /health
   events.py         operational events written on the caller's transaction (outbox)
   passenger.py      passenger portal: My trips, notices, rebooking
@@ -102,6 +105,7 @@ docs/
   AI_ISSUES.md      problems found in AI-generated output and how they were fixed (Part 7)
   STAGE_3_*.md      stage 3 brief and recorded acceptance results
   STAGE_4_*.md      stage 4 brief, demo script and recorded acceptance results
+  STAGE_5_*.md      stage 5 brief, demo script and recorded acceptance results
 portfolio/          one file per portfolio section, with the required headings and tables
 ```
 
@@ -126,7 +130,20 @@ Set `SKYCONNECT_FAILED_CHANNELS` to `PUSH` to simulate fallback or
 The notice templates and the demo reason Weather are localized; other reasons
 appear as entered by dispatch.
 
+## Stage 5 demonstration
+
+Follow [`docs/STAGE_5_DEMO.md`](docs/STAGE_5_DEMO.md). To show a refused form, open **Update SC101** on the operations dashboard and submit a delay of 0 minutes; the browser stops this itself, so turn its check off first (in the developer tools, remove `min` and `required` from the two fields) to show the server refusing it. A passenger opening `/ops` shows a refusal. `SKYCONNECT_RESERVATION_MODE=unavailable` shows a pending rebooking. Database failures are shown by running T05 and T09: `python -m pytest -q tests/test_acceptance.py -k "T05 or T09"`.
+
+## How failures are handled
+
+- **Invalid or altered input** is refused with a message that names the problem. Nothing is saved, and the refusal is written to the audit log with a reason code, never the text that was typed.
+- **Reservation system unavailable or unclear**: the rebooking is recorded as pending, the original booking and both seat counts stay as they were, and repeating the request does not create a second one.
+- **Notification not delivered**: the flight change stands, each failed delivery is recorded, and the dashboard reports how many passengers were actually reached.
+- **Database error**: the whole transaction is rolled back, the user sees "Nothing was changed", and the technical detail goes to the server log only.
+
 ## Known limits of the prototype
+
+- An audit record is written in the same transaction as the change it describes. If the audit log cannot be written, the change is rolled back: the system refuses to act unrecorded and does not queue audit records for later.
 
 - It runs over plain HTTP on `127.0.0.1`, so the session cookie is not marked Secure. Set `SKYCONNECT_HTTPS=1` when serving it over HTTPS.
 - No multi-factor sign-in, password reset or self-registration: accounts come from the seed data only.

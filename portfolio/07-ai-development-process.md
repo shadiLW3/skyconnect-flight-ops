@@ -4,11 +4,11 @@ Owner: Shadi · Length: one paragraph, one table of 8-12 prompts, 3-5 screenshot
 
 ## How we worked
 
-The application was built in stages, each from a written prompt and delivered on its own branch. Stages 1 and 2 were generated with Claude from Shadi's prompts. Stages 3 and 4 were built by their owners with ChatGPT (Codex) from a written brief; stage 4 was split into phases, each approved before the next began. Before a stage was merged, its owner ran the app against a list of acceptance checks and recorded anything the AI got wrong in `docs/AI_ISSUES.md`. Every stage had to keep all earlier tests passing, so the suite grew from 19 tests to 122 and each new prompt was checked against everything built before it.
+The application was built in stages, each from a written prompt and delivered on its own branch. Stages 1 and 2 were generated with Claude from Shadi's prompts. Stages 3 and 4 were built by their owners with ChatGPT (Codex) from a written brief; stage 4 was split into phases, each approved before the next began. Before a stage was merged, its owner ran the app against a list of acceptance checks and recorded anything the AI got wrong in `docs/AI_ISSUES.md`. Every stage had to keep all earlier tests passing, so the suite grew from 19 tests to 122 by the end of stage 4 and each new prompt was checked against everything built before it. Stages 1 and 2 were then reviewed line by line against a written specification, and stage 5 was built with Claude from Tijanni's brief, taking the suite to 327.
 
 ## Significant prompts
 
-Prompts are quoted as they were sent. The long stage 4 prompts are shown by their opening line; the full text of each is in `docs/PROMPT_LOG.md`.
+Prompts are quoted as they were sent. The long stage 4 and review prompts are shown by their opening line; the full text of each is in `docs/PROMPT_LOG.md`.
 
 | Prompt | AI Tool | Purpose | Result/Change |
 |---|---|---|---|
@@ -20,8 +20,9 @@ Prompts are quoted as they were sent. The long stage 4 prompts are shown by thei
 | "Proceed with Phase 3 of the approved implementation plan: Replacement Eligibility, Transactional Reassignment, and Dispatch Escalation." | ChatGPT (Codex) | Security and transaction integrity of the reassignment (stage 4) | Eligibility rechecked on the server at confirmation, forged and stale requests refused, reassignment atomic with rollback, escalation to dispatch when nobody is legal; 121 tests (AI issues 6 and 7) |
 | "Proceed with Phase 4: Final User Interface, Integration Review, and Acceptance Testing." | ChatGPT (Codex) | User interface and acceptance testing (stage 4) | Open-conflict summary and clearer replacement review; 15 acceptance checks run in Chrome against the running app; 122 tests |
 | "Proceed with Phase 5: Portfolio Documentation, Traceability, Delivery Planning, and Submission Preparation." | ChatGPT (Codex) | Trace the prototype back to Assignments 1-3 and plan delivery | Traceability matrix, product backlog and sprint plan drafted from the working code and its tests |
-
-*Stage 5 will add one or two prompts (validation, error handling and the test evidence), bringing the table to 9 or 10.*
+| "Review the Stage 1 foundation of the SkyConnect prototype against this specification and close any gap you find." | Claude (Fable 5.2) | Review of the database and foundation against a six-line specification: for each line, the code that meets it and the test that proves it | Two gaps found and fixed: the audit log could be overwritten, and the timestamp rule covered 6 of 28 columns. 84 tests added (AI issues 8 and 9) |
+| "Review Stage 2 (sign-in, sessions and role-based access) against this specification and close any gap you find." | Claude (Fable 5.2) | Security review: for each of eight lines, the threat it addresses, the function that implements it and the test that proves it | Four gaps found and fixed: shared password salts, unaudited forged requests and timeouts, a version-revealing server header, default deny enforced only by a test. 63 tests added (AI issues 10 to 13) |
+| *(The stage 5 brief, `docs/STAGE_5_BRIEF.md`, given as the specification with the request to build stage 5)* | Claude (Fable 5.2) | Validation, error handling and the test evidence (stage 5) | A message per invalid field, audited refusals for altered ids, the brief's eight tests plus one automated as T01 to T09 with injected failures; 58 passengers notified in 0.006 s; 327 tests (AI issues 14 and 15) |
 
 ## Screenshots
 
@@ -30,4 +31,4 @@ Prompts are quoted as they were sent. The long stage 4 prompts are shown by thei
 - *Shadi: the stage 1 or stage 2 prompt in the Claude chat with the reply that lists what was built.*
 - *Tarek: the stage 3 prompt in Codex with its result.*
 - *Mikey: one stage 4 prompt in Codex with its response, diff or test output.*
-- *Tijanni: the stage 5 prompt with its result.*
+- *Stage 5: the stage 5 request in the Claude chat with its result.*

@@ -12,6 +12,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from . import audit, rebooking, reservation
 from .auth import role_required
 from .db import get_db, transaction
+from .validation import record_id
 
 bp = Blueprint("passenger", __name__, url_prefix="/trips")
 
@@ -93,10 +94,16 @@ def rebook(booking_id):
     # independently. Refresh the row under the lock before checking inventory.
     row = _owned_booking(booking_id)
     conn = get_db()
+    # The chosen flight arrives in a form field, so it can be altered. It is
+    # read as an id here and checked against this booking's real options
+    # inside the transaction.
+    choices = request.form.getlist("flight_id")
+    destination = record_id(choices[0]) if len(choices) == 1 else None
     with transaction(conn):
         row = _owned_booking(row["booking_id"])
-        state = rebooking.confirm(conn, row, request.form.get("flight_id", ""), g.user)
+        state = rebooking.confirm(conn, row, destination, g.user)
     messages = {
+        "INVALID_CHOICE": ("Choose one of the listed flights.", "error"),
         "CONFIRMED": ("Rebooking confirmed. Your new boarding pass is below.", "success"),
         "PENDING": ("Rebooking pending. Your original booking is still on file while we confirm the outcome.", "info"),
         "FAILED": ("That seat or flight is no longer available. Choose from the updated options.", "error"),

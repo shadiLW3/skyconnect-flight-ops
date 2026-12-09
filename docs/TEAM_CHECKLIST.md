@@ -45,9 +45,9 @@ Each file in `portfolio/` already has the headings and tables the brief requires
   - [x] A passenger is refused `/ops` and `/crew`, and the attempt is audited
   - [x] A passenger cannot open another passenger's booking
   - [x] A saved copy of the session cookie stops working after sign-out
-- [ ] Run each later stage's brief when its owner sends it, and pass back fixes
-- [ ] `07-ai-development-process.md`: prompt table filled in; still needs the 3-5 screenshots (one from each stage owner) and the stage 5 prompt
-- [ ] `15-ai-declaration.md`: filled in through stage 4; add stage 5 when it merges
+- [x] Run each later stage's brief when its owner sends it, and pass back fixes
+- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; still needs the 3-5 screenshots (one from each stage owner)
+- [x] `15-ai-declaration.md`: filled in through stage 5
 - [x] Run instructions confirmed from a fresh copy of the repo
 - [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
 
@@ -110,23 +110,23 @@ Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use ca
 
 Stage 5, hardening and tests (`stage-5-hardening`).
 
-- [ ] Brief. It must cover:
+- [x] [Brief](STAGE_5_BRIEF.md). It must cover:
   - Every form checks its input on the server and says what is wrong (a delay of zero, negative or over a day; a missing reason; an altered flight, booking or pilot id)
   - Every page checks the user's role and that the record is theirs; every refusal is audited
   - Every failure ends in a known state with a plain message (reservation system unavailable, notification not delivered, database error); no stack traces
   - The brief's eight tests as automated tests, plus one non-functional test
-- [ ] Checks. These are the brief's eight tests. Record Expected, Actual and Pass/Fail for each; they go straight into `08-testing.md`:
-  - [ ] 1 Successful login: each role reaches its own page
-  - [ ] 2 Invalid login: a wrong password gets a generic refusal; five in a row lock the account
-  - [ ] 3 Main workflow: delay, notice, rebook, confirmation
-  - [ ] 4 Invalid input: a delay of -10, a blank reason, and letters in the minutes box are each refused and nothing is saved
-  - [ ] 5 Database transaction: a rebooking changes the booking, both seat counts and the rebooking record together; a failed one changes none of them
-  - [ ] 6 Authorization: a passenger is refused `/ops`, `/crew` and another passenger's booking
-  - [ ] 7 Failure condition: reservation system unavailable gives "pending" and a friendly message
-  - [ ] 8 Non-functional (NFR-PERF-01): all 58 passengers on SC101 are notified in under 90 seconds; record the measured time
-- [ ] Problems logged, pull request merged, screenshots added
+- [x] [Checks](STAGE_5_RESULTS.md). These are the brief's eight tests. Record Expected, Actual and Pass/Fail for each; they go straight into `08-testing.md`:
+  - [x] 1 Successful login: each role reaches its own page
+  - [x] 2 Invalid login: a wrong password gets a generic refusal; five in a row lock the account
+  - [x] 3 Main workflow: delay, notice, rebook, confirmation
+  - [x] 4 Invalid input: a delay of -10, a blank reason, and letters in the minutes box are each refused and nothing is saved
+  - [x] 5 Database transaction: a rebooking changes the booking, both seat counts and the rebooking record together; a failed one changes none of them
+  - [x] 6 Authorization: a passenger is refused `/ops`, `/crew` and another passenger's booking
+  - [x] 7 Failure condition: reservation system unavailable gives "pending" and a friendly message
+  - [x] 8 Non-functional (NFR-PERF-01): all 58 passengers on SC101 are notified in under 90 seconds; record the measured time
+- [x] Problems logged, branch merged into `main`, screenshots added
 - [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
-- [ ] `08-testing.md`
-- [ ] `09-ai-problems.md` (at least three, from `docs/AI_ISSUES.md`)
-- [ ] `11-timeline.md` (uses Mikey's sprint plan)
-- [ ] `12-staffing-and-budget.md` ($100 an hour, plus 30% overhead)
+- [x] `08-testing.md`
+- [x] `09-ai-problems.md` (at least three, from `docs/AI_ISSUES.md`)
+- [x] `11-timeline.md` (uses Mikey's sprint plan)
+- [x] `12-staffing-and-budget.md` ($100 an hour, plus 30% overhead)

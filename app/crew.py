@@ -9,6 +9,7 @@ from . import crew_rest
 from .auth import role_required
 from .crew_eligibility import duration_text, evaluate_candidates
 from .db import get_db, now_ts, transaction
+from .validation import record_id
 
 bp = Blueprint("crew", __name__, url_prefix="/crew")
 
@@ -76,8 +77,10 @@ def review_conflict(alert_id):
 @role_required("CREW_SCHEDULER")
 def replace_crew(alert_id):
     conn = get_db()
+    # Exactly one pilot, and it must read as a record id. Whether that pilot is
+    # a legal replacement is decided inside the transaction, not by the form.
     candidate_ids = request.form.getlist("candidate_id")
-    candidate_id = candidate_ids[0] if len(candidate_ids) == 1 else None
+    candidate_id = record_id(candidate_ids[0]) if len(candidate_ids) == 1 else None
     revision = tuple(request.form.get(field) for field in ("assignment_version", "flight_version", "event_id"))
     with transaction(conn):
         refusal = crew_rest.confirm_replacement(conn, str(alert_id), candidate_id, revision, g.user, now_ts())
@@ -90,6 +93,8 @@ def replace_crew(alert_id):
         return redirect(url_for("crew.roster"), code=303)
     if refusal == "stale_review":
         flash("The assignment changed while you were reviewing it. Review the current options.", "error")
+    elif refusal == "invalid_candidate" and candidate_id is None:
+        flash("Choose one replacement pilot from the list.", "error")
     else:
         flash("That pilot is unavailable for this assignment. Review the current options.", "error")
     return redirect(url_for("crew.review_conflict", alert_id=alert_id), code=303)
