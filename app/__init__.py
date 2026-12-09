@@ -76,6 +76,10 @@ def create_app(test_config: Optional[dict] = None) -> Flask:
 
     from . import auth, board, crew, dispatch, passenger, security
 
+    # Order matters. Request hooks run in the order they are registered: the
+    # anti-forgery check first (while the session it checks against is still
+    # intact), then the auth blueprint's hooks, which identify the caller and
+    # refuse any route without an access rule.
     security.init_app(app)
     app.jinja_env.globals["ROLE_HOME"] = auth.ROLE_HOME
     app.jinja_env.globals["ROLE_LABEL"] = auth.ROLE_LABEL

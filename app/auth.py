@@ -37,6 +37,10 @@ ROLE_LABEL = {
     "CREW_SCHEDULER": "Crew scheduler",
 }
 
+# The only pages open without signing in. Every other route must name the
+# roles it accepts (login_required / role_required) or it is refused.
+PUBLIC_ENDPOINTS = frozenset({"static", "board.flight_board", "board.health", "auth.login"})
+
 # One message for every failed sign-in, so the page never reveals whether an
 # e-mail address has an account or whether that account is locked.
 GENERIC_FAILURE = "That email and password did not match, or the account is temporarily locked."
@@ -102,7 +106,7 @@ def role_required(*roles: str) -> Callable:
             if g.user["role"] not in roles:
                 audit.record(
                     get_db(), "ACCESS_DENIED", "route", "DENIED", actor=g.user,
-                    detail={"path": request.path, "role": g.user["role"], "allowed": sorted(roles)},
+                    detail={"path": request.path[:200], "role": g.user["role"], "allowed": sorted(roles)},
                 )
                 abort(403)
             return view(*args, **kwargs)
@@ -127,6 +131,23 @@ def _end_session(conn: sqlite3.Connection, key_hash: str, reason: str) -> None:
     )
 
 
+def session_owner(conn: sqlite3.Connection) -> Optional[sqlite3.Row]:
+    """The account behind this request's session cookie, if that session has
+    not been ended. Reads only; load_user decides whether it is still valid."""
+    key = session.get("sid")
+    if not key:
+        return None
+    return conn.execute(
+        """
+        SELECT s.last_seen_at, u.user_id, u.email, u.role, u.display_name, u.passenger_id
+        FROM user_session AS s
+        JOIN app_user AS u ON u.user_id = s.user_id
+        WHERE s.session_key_hash = ? AND s.ended_at IS NULL
+        """,
+        (_hash_session_key(key),),
+    ).fetchone()
+
+
 @bp.before_app_request
 def load_user() -> None:
     """Identify the caller on every request.
@@ -146,15 +167,7 @@ def load_user() -> None:
 
     conn = get_db()
     key_hash = _hash_session_key(key)
-    row = conn.execute(
-        """
-        SELECT s.last_seen_at, u.user_id, u.email, u.role, u.display_name, u.passenger_id
-        FROM user_session AS s
-        JOIN app_user AS u ON u.user_id = s.user_id
-        WHERE s.session_key_hash = ? AND s.ended_at IS NULL
-        """,
-        (key_hash,),
-    ).fetchone()
+    row = session_owner(conn)
     if row is None:  # signed out, timed out, or never issued by this server
         session.clear()
         return
@@ -162,7 +175,10 @@ def load_user() -> None:
     now = utc_now()
     idle_for = now - from_ts(row["last_seen_at"])
     if idle_for > timedelta(minutes=current_app.config["SESSION_IDLE_MINUTES"]):
-        _end_session(conn, key_hash, "IDLE_TIMEOUT")
+        with transaction(conn):
+            _end_session(conn, key_hash, "IDLE_TIMEOUT")
+            audit.record(conn, "SESSION_EXPIRED", "app_user", "SUCCESS", actor=row,
+                         entity_id=row["user_id"], detail={"reason": "idle_timeout"})
         session.clear()
         flash("You were signed out after a period of inactivity.", "info")
         return
@@ -173,6 +189,29 @@ def load_user() -> None:
         conn.execute(
             "UPDATE user_session SET last_seen_at = ? WHERE session_key_hash = ?", (to_ts(now), key_hash)
         )
+
+
+@bp.before_app_request
+def deny_by_default():
+    """Refuse any route that nobody gave an access rule.
+
+    The decorators above do the checking for a route that has one. This is
+    the net under them: a new view added without a decorator is closed to
+    everyone instead of open to everyone. Runs after load_user.
+    """
+    endpoint = request.endpoint
+    if endpoint is None or endpoint in PUBLIC_ENDPOINTS:
+        return None
+    view = current_app.view_functions.get(endpoint)
+    if getattr(view, "required_roles", None):
+        return None
+    if g.user is None:
+        return _to_sign_in()
+    audit.record(
+        get_db(), "ACCESS_DENIED", "route", "DENIED", actor=g.user,
+        detail={"path": request.path[:200], "role": g.user["role"], "reason": "route_has_no_access_rule"},
+    )
+    abort(403)
 
 
 def _start_session(conn: sqlite3.Connection, user: sqlite3.Row) -> None:
