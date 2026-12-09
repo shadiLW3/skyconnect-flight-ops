@@ -11,11 +11,28 @@ def latest(conn, booking_id):
     ).fetchone()
 
 
+def _refuse(conn, booking_id, actor, reason):
+    """Record a refused request: who, which booking and why, not what was sent."""
+    audit.record(conn, "REBOOKING_REFUSED", "booking_reference", "DENIED", actor, booking_id,
+                 {"reason": reason})
+
+
 def confirm(conn, booking, destination, actor):
+    """Rebook ``booking`` onto ``destination`` inside the caller's transaction.
+
+    ``destination`` is the submitted flight id, or None if what was submitted
+    was not an id at all. Eligibility, consent and the choice itself are all
+    checked here, under the write lock, whatever the page offered.
+    """
     booking_id = booking["booking_id"]
     attempt = latest(conn, booking_id)
     if booking["booking_status"] != "DISRUPTED" or not booking["consent_rebooking"]:
+        _refuse(conn, booking_id, actor,
+                "no_rebooking_consent" if not booking["consent_rebooking"] else "booking_not_disrupted")
         return "INELIGIBLE"
+    if destination is None:
+        _refuse(conn, booking_id, actor, "flight_choice_missing_or_malformed")
+        return "INVALID_CHOICE"
     if attempt and attempt["transaction_status"] == "PENDING":
         if destination != attempt["to_flight_id"]:
             return "PENDING"
@@ -25,6 +42,7 @@ def confirm(conn, booking, destination, actor):
             (destination, booking["origin"], booking["destination"]),
         ).fetchone()
         if not exists or destination == booking["flight_id"]:
+            _refuse(conn, booking_id, actor, "flight_not_on_this_route")
             return "FAILED"
         conn.execute(
             """INSERT INTO rebooking (rebooking_id, booking_id, from_flight_id, to_flight_id,
