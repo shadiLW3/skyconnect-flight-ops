@@ -17,7 +17,7 @@ Stages are built in order; each builds on the one before.
 
 - [ ] Accept the GitHub invite, clone the repo, follow the README, and confirm the app runs and `python -m pytest -q` passes
 - [ ] Read `docs/DESIGN_CHANGES.md` (where the prototype differs from Assignment 3 and why)
-- [ ] Two or three lines of your own in `portfolio/14-lessons-learned.md`
+- [x] Two or three lines of your own in `portfolio/14-lessons-learned.md`
 - [ ] One team demo rehearsal. Anyone can be asked about any of the eight demo items: login, two roles, one complete workflow, database interaction, authorization, error handling, requirement traceability, one AI problem and its correction
 - [ ] Demo split agreed. Suggested: Shadi login and the two roles; Tarek the complete workflow and database interaction; Mikey requirement traceability and the crew-rest conflict; Tijanni authorization, error handling, and one AI problem and its correction
 - [ ] Your individual peer evaluation (submitted separately; required)
