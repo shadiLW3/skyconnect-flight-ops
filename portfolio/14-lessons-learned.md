@@ -19,3 +19,5 @@ The regression tests showed how a saved delay could look correct on the flight b
 The forged replacement-choice check also showed why confirmation must recheck eligibility on the server. I would test both cases earlier in the next AI-assisted workflow.
 
 ## Tijanni
+
+The hardening and testing stage reinforced that a functioning application is not necessarily a secure or reliable one. Server-side validation, authorization checks, and transaction rollback are essential for preventing invalid inputs, unauthorized access, and inconsistent database states. In future AI-assisted development, I would incorporate security, failure-handling, and performance tests earlier rather than leaving them until the final stage.
