@@ -47,4 +47,4 @@ Mikey's stage 4 Phase 1 prompt in ChatGPT (Codex), as sent; the full text is pro
 
 Tijanni's ChatGPT chat for stage 5: given his stage 5 requirements and the repository, it returned a hardening and tests plan in eight phases, matching his brief in `docs/STAGE_5_BRIEF.md`. As the reply notes, this exchange came after the stage 5 code was already in the repository; that code was generated in Shadi's Claude session from the same brief (prompt 12).
 
-*Five screenshots are in, the brief's maximum. If Tarek's stage 3 screenshot is added, the stage 2 reply comes out so the section stays at five.*
+*Five screenshots are in, the brief's maximum.*
