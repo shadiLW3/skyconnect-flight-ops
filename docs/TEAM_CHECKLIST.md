@@ -46,7 +46,7 @@ Each file in `portfolio/` already has the headings and tables the brief requires
   - [x] A passenger cannot open another passenger's booking
   - [x] A saved copy of the session cookie stops working after sign-out
 - [x] Run each later stage's brief when its owner sends it, and pass back fixes
-- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; five screenshots added (two prompts with their replies, and Mikey's); Tarek's still wanted
+- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; five screenshots added (stage 1 prompt and reply, stage 2 reply, Mikey's, Tijanni's); Tarek's still wanted
 - [x] `15-ai-declaration.md`: filled in through stage 5
 - [x] Run instructions confirmed from a fresh copy of the repo
 - [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
@@ -125,7 +125,7 @@ Stage 5, hardening and tests (`stage-5-hardening`).
   - [x] 7 Failure condition: reservation system unavailable gives "pending" and a friendly message
   - [x] 8 Non-functional (NFR-PERF-01): all 58 passengers on SC101 are notified in under 90 seconds; record the measured time
 - [x] Problems logged, branch merged into `main`, screenshots added
-- [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
+- [x] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
 - [x] `08-testing.md`
 - [x] `09-ai-problems.md` (at least three, from `docs/AI_ISSUES.md`)
 - [x] `11-timeline.md` (uses Mikey's sprint plan)

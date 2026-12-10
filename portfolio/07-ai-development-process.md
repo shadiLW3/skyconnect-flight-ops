@@ -35,16 +35,16 @@ The stage 1 review prompt as it was sent. It gives the specification line by lin
 
 The end of the reply to that prompt: the two places the code fell short (the audit log could be overwritten; the timestamp rule covered 6 of 28 columns), the change made for each, and the suite at 206 passed. These are AI issues 8 and 9.
 
-![The stage 2 review prompt as sent in the Claude chat: requirements NFR-SEC-03, FR-SCH-01, FR-PAX-01 and an eight-line security specification](images/prompt-stage2-review.png)
-
-The stage 2 review prompt as it was sent, tied to the requirement ids it covers. Its closing lines are below the edge of the window; the full text is in `docs/PROMPT_LOG.md`.
-
 ![The end of Claude's reply to the stage 2 review prompt: specification lines mapped to threat, function and test, the four real problems found, and 269 tests passing](images/reply-stage2-review.png)
 
-The end of the reply to that prompt: each specification line with the threat it addresses, the function that implements it and the test that proves it, then the four real problems found and fixed (AI issues 10 to 13), and the suite at 269 passed. The running result is in section 5.
+The end of Claude's reply to the stage 2 review prompt (the prompt itself is in `docs/PROMPT_LOG.md`): each specification line with the threat it addresses, the function that implements it and the test that proves it, then the four real problems found and fixed (AI issues 10 to 13), and the suite at 269 passed. The running result is in section 5.
 
 ![Mikey's stage 4 Phase 1 prompt in ChatGPT Codex and the start of the implementation plan it returned](images/prompt-stage4-codex.png)
 
 Mikey's stage 4 Phase 1 prompt in ChatGPT (Codex), as sent; the full text is prompt 6 in `docs/PROMPT_LOG.md`. Codex inspected the repository without changing any file and returned a stage 4 implementation plan, starting with the branch status and the 73-test baseline it would build on.
 
-*Five screenshots are in, the brief's maximum. If Tarek's stage 3 screenshot is added, the stage 2 prompt screenshot comes out so the section stays at five.*
+![Tijanni's ChatGPT chat for stage 5, ending in a stage 5 hardening and tests implementation plan](images/prompt-stage5-chatgpt.png)
+
+Tijanni's ChatGPT chat for stage 5: given his stage 5 requirements and the repository, it returned a hardening and tests plan in eight phases, matching his brief in `docs/STAGE_5_BRIEF.md`. As the reply notes, this exchange came after the stage 5 code was already in the repository; that code was generated in Shadi's Claude session from the same brief (prompt 12).
+
+*Five screenshots are in, the brief's maximum. If Tarek's stage 3 screenshot is added, the stage 2 reply comes out so the section stays at five.*
