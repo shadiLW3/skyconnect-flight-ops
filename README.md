@@ -4,6 +4,8 @@ ECE 412 / CSC 431 final group assignment, Team Rocket (Tijanni Clarke, Tarek Elt
 
 A local, working prototype of the system designed in Assignments 1-3. All data is synthetic.
 
+**Final portfolio:** [`portfolio/SkyConnect_Team_Rocket_Final_Portfolio.pdf`](portfolio/SkyConnect_Team_Rocket_Final_Portfolio.pdf), all 15 sections in one PDF.
+
 **Teammates: start with [`docs/TEAM_CHECKLIST.md`](docs/TEAM_CHECKLIST.md).** It lists exactly what each person does, step by step.
 
 ## Run it
@@ -106,7 +108,7 @@ docs/
   STAGE_3_*.md      stage 3 brief and recorded acceptance results
   STAGE_4_*.md      stage 4 brief, demo script and recorded acceptance results
   STAGE_5_*.md      stage 5 brief, demo script and recorded acceptance results
-portfolio/          one file per portfolio section, with the required headings and tables
+portfolio/          one file per portfolio section, plus the assembled final PDF
 ```
 
 ## The demo scenario in the seed data
