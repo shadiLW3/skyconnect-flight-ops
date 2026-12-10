@@ -1,4 +1,3 @@
-"""Database access: one SQLite file, explicit transactions, UTC timestamps."""
 from __future__ import annotations
 
 import os
@@ -12,16 +11,13 @@ from flask import current_app, g
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
-# Bump whenever schema.sql changes shape. The number is stamped into every
-# database file, so an old file is detected instead of failing mid-request.
 SCHEMA_VERSION = 3
 
 
 class SchemaMismatch(RuntimeError):
-    """The database file was created by a different version of the schema."""
+    pass
 
-# The single timestamp format stored anywhere in the database. Fixed width
-# and always UTC, so comparing two stored strings compares the two instants.
+
 TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
@@ -46,30 +42,15 @@ def new_id() -> str:
 
 
 def connect(path: str) -> sqlite3.Connection:
-    """Open a connection in autocommit mode.
-
-    Nothing is grouped into a transaction implicitly: writes that belong
-    together must go through ``transaction()`` below.
-    """
     conn = sqlite3.connect(path, timeout=10, isolation_level=None)
     conn.row_factory = sqlite3.Row
-    # SQLite leaves foreign keys off unless each connection turns them on.
     conn.execute("PRAGMA foreign_keys = ON")
-    # With this on, a REPLACE that removes a row fires that table's DELETE
-    # triggers too. The audit log does not depend on it (its own INSERT
-    # trigger blocks overwrites on any connection); this is a second layer.
     conn.execute("PRAGMA recursive_triggers = ON")
     return conn
 
 
 @contextmanager
 def transaction(conn: sqlite3.Connection):
-    """Run a block as one ACID transaction: all of it commits or none does.
-
-    BEGIN IMMEDIATE takes the write lock up front, so two requests changing
-    the same rows run one after the other instead of interleaving. Do not
-    nest calls.
-    """
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
@@ -81,7 +62,6 @@ def transaction(conn: sqlite3.Connection):
 
 
 def get_db() -> sqlite3.Connection:
-    """The current request's connection, opened on first use."""
     if "db" not in g:
         g.db = connect(current_app.config["DATABASE"])
     return g.db
@@ -98,10 +78,6 @@ def init_app(app) -> None:
 
 
 def reset_database(path: str, seed: bool = True) -> dict:
-    """Delete the database file, rebuild the schema and (optionally) reseed.
-
-    Returns the seed summary (row counts), or an empty dict without seeding.
-    """
     for suffix in ("", "-journal", "-wal", "-shm"):
         try:
             os.remove(path + suffix)
@@ -124,11 +100,6 @@ def reset_database(path: str, seed: bool = True) -> dict:
 
 
 def ensure_database(path: str) -> bool:
-    """Create and seed the database on first run. Returns True if it did.
-
-    An existing file made by an older schema is never altered or deleted
-    here: the caller gets a SchemaMismatch telling them how to rebuild it.
-    """
     if os.path.exists(path):
         conn = connect(path)
         try:

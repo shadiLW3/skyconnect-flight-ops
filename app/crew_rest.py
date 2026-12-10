@@ -1,4 +1,3 @@
-"""Reconcile crew conflicts and assignments inside operational transactions."""
 import json
 
 from . import audit
@@ -139,7 +138,6 @@ def _check_roster(conn, crew_id, actor, source, correlation):
     ).fetchall()
     previous = None
     for duty in duties:
-        # A Stage 3 database can already have revised estimates and the original duty times.
         if duty["flight_status"] == "DELAYED":
             duty = _align_duty_with_delay(conn, duty, actor, source, correlation)
         rest = from_ts(duty["duty_start"]) - from_ts(previous["duty_end"]) if previous else None
@@ -148,13 +146,11 @@ def _check_roster(conn, crew_id, actor, source, correlation):
             _flag_conflict(conn, duty, previous, rest, alert, actor, source, correlation)
         elif alert is not None:
             _clear_conflict(conn, duty, rest, alert, actor, source, correlation)
-        # Preserve roster order and account for a delay that runs into several later duties.
         if previous is None or duty["duty_end"] > previous["duty_end"]:
             previous = duty
 
 
 def reconcile_flight_change(conn, flight_id, status, *, actor, flight_event, correlation):
-    """Shift or cancel duties, then reconcile rest across each affected pilot's roster."""
     assignments = conn.execute(
         "SELECT * FROM crew_assignment WHERE flight_id = ? AND assignment_status = 'ACTIVE'",
         (flight_id,),
@@ -220,7 +216,6 @@ def _clear_gap(conn, assignment_id, actor, correlation, reason):
 
 
 def reconcile_coverage_gaps(conn, actor, correlation, at):
-    """Recheck every open conflict under the caller's write lock after a roster change."""
     for target in open_conflicts(conn):
         assignment_id = target["assignment_id"]
         if not actionable(target, at):
@@ -258,7 +253,6 @@ def _deny_replacement(conn, alert_id, actor, correlation, reason, detail=None):
 
 
 def confirm_replacement(conn, alert_id, candidate_id, revision, actor, at):
-    """Confirm a replacement under BEGIN IMMEDIATE. Return a refusal reason or None."""
     correlation = new_id()
     if actor["role"] != "CREW_SCHEDULER":
         return _deny_replacement(conn, alert_id, actor, correlation, "unauthorized")

@@ -1,4 +1,3 @@
-"""Duty timing and replacement eligibility under P117-PROTO-0.1."""
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -79,7 +78,6 @@ def _duty_reasons(target, duties):
 
 
 def evaluate_candidates(conn, target):
-    """Evaluate all other pilots against the flight and seat in an existing assignment."""
     duties = defaultdict(list)
     for duty in conn.execute(
         """SELECT a.crew_id, f.flight_id, f.flight_number, f.scheduled_departure,

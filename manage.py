@@ -1,15 +1,16 @@
-"""Maintenance commands.
-
-    python manage.py reset-db    rebuild the database with a fresh demo schedule
-"""
 import sys
 
 from app import create_app, db
 
+USAGE = """Maintenance commands.
+
+    python manage.py reset-db    rebuild the database with a fresh demo schedule
+"""
+
 
 def main(argv) -> int:
     if len(argv) != 2 or argv[1] != "reset-db":
-        print(__doc__.strip())
+        print(USAGE.strip())
         return 2
     app = create_app({"INIT_DATABASE": False})
     summary = db.reset_database(app.config["DATABASE"])

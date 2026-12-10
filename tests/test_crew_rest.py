@@ -1,4 +1,3 @@
-"""Crew duty and rest checks through the Stage 3 dispatcher workflow."""
 import json
 from datetime import timedelta
 

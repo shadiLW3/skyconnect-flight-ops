@@ -1,4 +1,3 @@
-"""Dispatch: one view of every flight with its aircraft, crew and gate (FR-SCH-01)."""
 from __future__ import annotations
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
@@ -55,11 +54,6 @@ MAX_DELAY_MINUTES = 1440
 
 
 def _read_disruption_form(form):
-    """Check every field of the delay / cancel form.
-
-    Returns (status, minutes, reason, problems). Each problem is a short code
-    for the audit trail and the message shown to the dispatcher.
-    """
     problems = []
     status = form.get("status", "")
     if status not in ("DELAYED", "CANCELLED"):
@@ -91,7 +85,6 @@ def _read_disruption_form(form):
 
 
 def _record_refusal(conn, flight_id, reasons):
-    """Who was refused, on which flight and why. Never what they typed."""
     audit.record(conn, "FLIGHT_CHANGE_REFUSED", "flight", "DENIED", actor=g.user, entity_id=flight_id,
                  detail={"form": "flight_disruption", "reasons": reasons})
 
@@ -100,8 +93,6 @@ def _record_refusal(conn, flight_id, reasons):
 @role_required("DISPATCHER")
 def disrupt(flight_id):
     conn = get_db()
-    # The flight id comes from the address the form was posted to, so it can
-    # be altered. It must be a real flight before anything else is read.
     known_id = record_id(flight_id)
     if known_id is None or conn.execute(
             "SELECT 1 FROM flight WHERE flight_id = ?", (known_id,)).fetchone() is None:
@@ -121,7 +112,6 @@ def disrupt(flight_id):
             abort(404)
         if (flight["flight_status"] in {"CANCELLED", "DEPARTED"}
                 or flight["estimated_departure"] <= now_ts()):
-            # A stale page: the flight was cancelled or left after it was loaded.
             _record_refusal(conn, known_id, ["flight_no_longer_active"])
             flash("Only upcoming, active flights can be disrupted.", "error")
         elif (status == flight["flight_status"] and reason == flight["delay_reason"]

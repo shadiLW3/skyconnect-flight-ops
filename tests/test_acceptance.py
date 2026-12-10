@@ -1,9 +1,3 @@
-"""Stage 5 acceptance tests T01-T09, as listed in portfolio/08-testing.md.
-
-Every test starts from a fresh copy of the synthetic database, signs in
-through the real form with its own session, and sends the real anti-forgery
-token. Nothing here touches the database the running app uses.
-"""
 import json
 import logging
 import time
@@ -48,13 +42,9 @@ def delay_sc101(app, conn, minutes=90):
 
 
 def fail_on(conn, name, timing_and_table, condition="1"):
-    """Make the database itself refuse one particular write, as a full disk or
-    a lost connection would, part-way through a transaction."""
     conn.execute(f"CREATE TRIGGER {name} {timing_and_table} WHEN {condition}"
                  " BEGIN SELECT RAISE(ABORT, 'injected storage failure'); END")
 
-
-# ============================================ T01 successful login (functional)
 
 @pytest.mark.parametrize("credentials, landing, heading, name", [
     (DISPATCHER, "/ops", "Operations dashboard", seed.DEMO_STAFF[0][4]),
@@ -72,8 +62,6 @@ def test_T01_each_role_signs_in_and_reaches_its_own_workspace(app, conn, credent
     assert count(conn, "audit_log", f"action = 'LOGIN_SUCCESS' AND actor_label = '{credentials[0]}'") == 1
 
 
-# ============================================== T02 invalid login (functional)
-
 def test_T02_wrong_passwords_are_refused_generically_and_the_fifth_locks_the_account(app, conn):
     client = app.test_client()
     for attempt in range(1, 6):
@@ -82,7 +70,7 @@ def test_T02_wrong_passwords_are_refused_generically_and_the_fifth_locks_the_acc
         assert auth.GENERIC_FAILURE in response.get_data(as_text=True)
     assert conn.execute("SELECT locked_until FROM app_user WHERE email = ?", (PASSENGER[0],)).fetchone()[0]
 
-    locked = sign_in(client, *PASSENGER)                      # the right password cannot get past the lock
+    locked = sign_in(client, *PASSENGER)
     assert locked.status_code == 401 and auth.GENERIC_FAILURE in locked.get_data(as_text=True)
     assert client.get("/trips").status_code == 302
     assert count(conn, "user_session") == 0
@@ -90,10 +78,8 @@ def test_T02_wrong_passwords_are_refused_generically_and_the_fifth_locks_the_acc
     reasons = [entry["reason"] for entry in actions(conn, "LOGIN_FAILED")]
     assert reasons == ["wrong_password"] * 5 + ["account_locked"]
     assert len(actions(conn, "ACCOUNT_LOCKED")) == 1 and actions(conn, "LOGIN_SUCCESS") == []
-    assert sign_in(app.test_client(), *DISPATCHER).status_code == 302   # nobody else is affected
+    assert sign_in(app.test_client(), *DISPATCHER).status_code == 302
 
-
-# ================================================ T03 main workflow (acceptance)
 
 def test_T03_delay_notice_in_spanish_rebooking_and_boarding_pass(app, conn):
     dispatcher = staff(app, DISPATCHER)
@@ -109,20 +95,18 @@ def test_T03_delay_notice_in_spanish_rebooking_and_boarding_pass(app, conn):
     assert "El vuelo SC101 está retrasado" in trips and "Condiciones meteorológicas" in trips
     path = "/trips/" + trip(conn, "lucia.ferrer")["booking_id"]
     options = lucia.get(path).get_data(as_text=True)
-    assert "SC103" in options and "SC105" in options and "SC107" not in options   # SC107 is full
+    assert "SC103" in options and "SC105" in options and "SC107" not in options
 
     result = confirm_rebooking(lucia, path, flight(conn, "SC103")["flight_id"])
     assert "Rebooking confirmed" in result and "Boarding pass" in result and "BP-" in result
     booking = trip(conn, "lucia.ferrer")
     assert booking["flight_id"] == flight(conn, "SC103")["flight_id"] and booking["booking_status"] == "CONFIRMED"
-    assert (seats(conn, "SC101"), seats(conn, "SC103")) == (57, 42)                # of 76 each
+    assert (seats(conn, "SC101"), seats(conn, "SC103")) == (57, 42)
     record = conn.execute("SELECT * FROM rebooking").fetchall()
     assert len(record) == 1 and record[0]["transaction_status"] == "CONFIRMED" and record[0]["external_confirmation"]
     assert count(conn, "operational_event", "event_type = 'RebookingConfirmed'") == 1
     assert len(actions(conn, "FLIGHT_CHANGED")) == 1 and len(actions(conn, "REBOOKING_CONFIRMED")) == 1
 
-
-# ================================================ T04 invalid input (functional)
 
 BAD_DISRUPTIONS = {
     "minus ten minutes": ({"minutes": "-10"}, "1–1440 minutes", "minutes_out_of_range"),
@@ -164,7 +148,7 @@ def test_T04_an_invalid_delay_form_is_refused_with_a_specific_message_and_change
     assert len(refusals) == 1 and refusals[0]["actor_label"] == DISPATCHER[0]
     assert code in json.loads(refusals[0]["detail"])["reasons"]
     typed = [value for value in changed.values() if value and value.strip()]
-    assert not any(value in refusals[0]["detail"] for value in typed)   # what was typed is not kept
+    assert not any(value in refusals[0]["detail"] for value in typed)
 
 
 @pytest.mark.parametrize("minutes", ["1", "1440", " 45 "])
@@ -203,7 +187,7 @@ def test_T04_an_altered_flight_id_on_the_delay_form_is_refused_and_audited(app, 
 
 def test_T04_a_stale_page_cannot_change_a_flight_that_is_already_cancelled(app, conn):
     dispatcher = staff(app, DISPATCHER)
-    token = csrf(dispatcher, "/ops")                          # the page as it was before the cancellation
+    token = csrf(dispatcher, "/ops")
     path = f"/ops/{flight(conn, 'SC210')['flight_id']}/disruption"
     assert dispatcher.post(path, data={"csrf_token": token, "status": "CANCELLED", "reason": "Weather"}).status_code == 303
     before = business_state(conn)
@@ -246,7 +230,7 @@ def test_T04_a_full_flight_slipped_into_the_form_is_refused_by_the_seat_check(ap
     lucia = passenger(app, "lucia.ferrer")
     path = "/trips/" + trip(conn, "lucia.ferrer")["booking_id"]
     booking, sold = dict(trip(conn, "lucia.ferrer")), seats(conn, "SC107")
-    page = confirm_rebooking(lucia, path, flight(conn, "SC107")["flight_id"])   # SC107 is never offered: it is full
+    page = confirm_rebooking(lucia, path, flight(conn, "SC107")["flight_id"])
     assert "no longer available" in page and "Rebooking confirmed" not in page
     assert dict(trip(conn, "lucia.ferrer")) == booking and seats(conn, "SC107") == sold == 76
     attempt = conn.execute("SELECT transaction_status, external_confirmation FROM rebooking").fetchall()
@@ -274,8 +258,6 @@ def test_T04_an_altered_pilot_choice_on_the_replacement_form_is_refused(app, con
     assert len(actions(conn, "CREW_REASSIGNMENT_DENIED")) == 1 and actions(conn, "CREW_REASSIGNED") == []
 
 
-# ========================================== T05 database transaction (functional)
-
 def test_T05_a_rebooking_writes_the_booking_both_seat_counts_and_the_record_together(app, conn):
     delay_sc101(app, conn)
     lucia = passenger(app, "lucia.ferrer")
@@ -287,8 +269,8 @@ def test_T05_a_rebooking_writes_the_booking_both_seat_counts_and_the_record_toge
     assert (seats(conn, "SC101"), seats(conn, "SC103")) == (before[0] - 1, before[1] + 1)
     assert booking["flight_id"] == record["to_flight_id"] == flight(conn, "SC103")["flight_id"]
     assert record["transaction_status"] == "CONFIRMED" and record["external_confirmation"].startswith("SC-")
-    assert booking["updated_at"] == record["resolved_at"]                       # one moment, one transaction
-    for number in ("SC101", "SC103"):                                           # the count still equals the bookings
+    assert booking["updated_at"] == record["resolved_at"]
+    for number in ("SC101", "SC103"):
         assert seats(conn, number) == count(conn, "booking_reference b JOIN flight f USING (flight_id)",
                                             f"f.flight_number = '{number}' AND b.booking_status <> 'CANCELLED'")
     event = conn.execute("SELECT correlation_id FROM operational_event WHERE event_type = 'RebookingConfirmed'").fetchone()
@@ -318,16 +300,14 @@ def test_T05_a_failure_after_the_first_write_rolls_the_whole_rebooking_back(app,
     page = response.get_data(as_text=True)
     assert response.status_code == 500 and "Nothing was changed" in page
     assert "Rebooking confirmed" not in page and not any(word in page for word in INTERNALS)
-    assert business_state(conn) == before                      # booking, both seat counts, rebooking record, events
-    assert count(conn, "audit_log") == audit_before            # no record claims a rebooking that did not happen
+    assert business_state(conn) == before
+    assert count(conn, "audit_log") == audit_before
     assert "Rebooking confirmed" not in lucia.get(path).get_data(as_text=True)
 
-    conn.execute("DROP TRIGGER injected_failure")              # storage recovers: the same request now succeeds
+    conn.execute("DROP TRIGGER injected_failure")
     assert "Rebooking confirmed" in confirm_rebooking(lucia, path, flight(conn, "SC103")["flight_id"])
     assert (seats(conn, "SC101"), seats(conn, "SC103")) == (57, 42)
 
-
-# ===================================== T06 authorization restriction (functional)
 
 def test_T06_a_passenger_is_refused_everything_outside_their_own_bookings(app, conn):
     delay_sc101(app, conn)
@@ -361,7 +341,7 @@ def test_T06_a_passenger_is_refused_everything_outside_their_own_bookings(app, c
     assert business_state(conn) == before
     denied = conn.execute("SELECT actor_label, outcome FROM audit_log WHERE action = 'ACCESS_DENIED'").fetchall()
     assert [tuple(row) for row in denied] == [(PASSENGER[0], "DENIED")] * len(attempts)
-    assert avery.get("/trips").status_code == 200              # still signed in, still sees their own trip
+    assert avery.get("/trips").status_code == 200
 
 
 def test_T06_staff_roles_are_held_to_their_own_workspace_too(app, conn):
@@ -377,8 +357,6 @@ def test_T06_staff_roles_are_held_to_their_own_workspace_too(app, conn):
     assert count(conn, "audit_log", "action = 'ACCESS_DENIED'") == 2
 
 
-# ============================================ T07 failure condition (functional)
-
 def test_T07_a_reservation_outage_leaves_the_booking_untouched_and_pending(app, conn):
     delay_sc101(app, conn)
     lucia = passenger(app, "lucia.ferrer")
@@ -387,31 +365,25 @@ def test_T07_a_reservation_outage_leaves_the_booking_untouched_and_pending(app, 
     booking, sold = dict(trip(conn, "lucia.ferrer")), (seats(conn, "SC101"), seats(conn, "SC103"))
 
     app.config["RESERVATION_MODE"] = "unavailable"
-    for _ in range(3):                                         # the passenger keeps pressing the button
+    for _ in range(3):
         page = confirm_rebooking(lucia, path, target)
         assert "Rebooking pending" in page and "original booking is still on file" in page
         assert "Boarding pass" not in page and not any(word in page for word in INTERNALS)
     assert dict(trip(conn, "lucia.ferrer")) == booking
     assert (seats(conn, "SC101"), seats(conn, "SC103")) == sold
     pending = conn.execute("SELECT * FROM rebooking").fetchall()
-    assert len(pending) == 1                                   # three presses, one request
+    assert len(pending) == 1
     assert (pending[0]["transaction_status"], pending[0]["failure_reason"]) == ("PENDING", "RESERVATION_OUTCOME_UNRESOLVED")
     assert len(actions(conn, "REBOOKING_PENDING")) == 1 and actions(conn, "REBOOKING_CONFIRMED") == []
 
-    app.config["RESERVATION_MODE"] = "available"               # the reservation system comes back
+    app.config["RESERVATION_MODE"] = "available"
     assert "Rebooking confirmed" in confirm_rebooking(lucia, path, target)
     resolved = conn.execute("SELECT * FROM rebooking").fetchall()
     assert len(resolved) == 1 and resolved[0]["idempotency_key"] == pending[0]["idempotency_key"]
     assert (seats(conn, "SC101"), seats(conn, "SC103")) == (sold[0] - 1, sold[1] + 1)
 
 
-# ====================================== T08 performance, NFR-PERF (non-functional)
-
 def test_T08_all_58_passengers_are_notified_within_90_seconds_of_the_delay(app, conn, record_property):
-    """Timed with a monotonic clock from the moment the dispatcher submits the
-    delay until a delivered notification is on record for every affected
-    passenger. Delivery is simulated: a record with a delivered status stands
-    in for the push, SMS or e-mail provider's acknowledgement."""
     dispatcher = staff(app, DISPATCHER)
     path = f"/ops/{flight(conn, 'SC101')['flight_id']}/disruption"
     form = {"csrf_token": csrf(dispatcher, "/ops"), "status": "DELAYED", "minutes": "90", "reason": "Weather"}
@@ -444,8 +416,6 @@ def test_T08_all_58_passengers_are_notified_within_90_seconds_of_the_delay(app, 
     assert slowest < 90
 
 
-# =========================== T09 security and reliability, NFR-SEC / NFR-REL (non-functional)
-
 def test_T09_a_database_failure_during_a_delay_rolls_back_and_shows_no_internals(app, conn, caplog):
     dispatcher = staff(app, DISPATCHER)
     token = csrf(dispatcher, "/ops")
@@ -460,17 +430,17 @@ def test_T09_a_database_failure_during_a_delay_rolls_back_and_shows_no_internals
     assert "Notified" not in page and not any(word in page for word in INTERNALS)
     assert response.headers["Cache-Control"] == "no-store" and "Content-Security-Policy" in response.headers
 
-    assert business_state(conn) == before                       # flight, 58 bookings, 20 notices, crew duties: all undone
+    assert business_state(conn) == before
     assert flight(conn, "SC101")["flight_status"] == "ON_TIME" and count(conn, "notification") == 0
-    assert count(conn, "audit_log") == audit_before             # nothing claims the delay happened
-    assert "injected storage failure" in caplog.text            # the detail went to the server log instead
+    assert count(conn, "audit_log") == audit_before
+    assert "injected storage failure" in caplog.text
     assert "SC101 delayed" not in dispatcher.get("/ops").get_data(as_text=True)
 
 
 @pytest.mark.parametrize("down, delivered, failed_records, summary", [
-    ({"PUSH"}, 58, 58, "Notified 58 of 58 passengers."),                    # falls back to SMS
-    ({"PUSH", "SMS"}, 58, 116, "Notified 58 of 58 passengers."),            # falls back to e-mail
-    ({"PUSH", "SMS", "EMAIL"}, 0, 174, "Notified 0 of 58 passengers."),     # nothing gets through
+    ({"PUSH"}, 58, 58, "Notified 58 of 58 passengers."),
+    ({"PUSH", "SMS"}, 58, 116, "Notified 58 of 58 passengers."),
+    ({"PUSH", "SMS", "EMAIL"}, 0, 174, "Notified 0 of 58 passengers."),
 ])
 def test_T09_a_notification_failure_keeps_the_delay_and_reports_delivery_accurately(app, conn, down, delivered,
                                                                                    failed_records, summary):
@@ -479,7 +449,7 @@ def test_T09_a_notification_failure_keeps_the_delay_and_reports_delivery_accurat
     page = dispatcher.get("/ops").get_data(as_text=True)
     assert summary in page
     assert ("Delivery failed for 58 passengers." in page) == (delivered == 0)
-    assert flight(conn, "SC101")["flight_status"] == "DELAYED"              # the operational change stands
+    assert flight(conn, "SC101")["flight_status"] == "DELAYED"
     assert count(conn, "notification", "delivery_status = 'DELIVERED'") == delivered
     assert count(conn, "notification", "delivery_status = 'FAILED'") == failed_records
     assert count(conn, "operational_event", "event_type = 'NotificationFailed'") == (1 if delivered == 0 else 0)
@@ -490,9 +460,6 @@ def test_T09_a_notification_failure_keeps_the_delay_and_reports_delivery_accurat
 
 
 def test_T09_if_the_audit_trail_cannot_be_written_the_action_does_not_happen(app, conn):
-    """The documented limit of the design: the audit record is written in the
-    same transaction as the change, so without audit storage there is no
-    change, and the user is told nothing was done."""
     dispatcher = staff(app, DISPATCHER)
     token = csrf(dispatcher, "/ops")
     before = business_state(conn)
@@ -502,7 +469,7 @@ def test_T09_if_the_audit_trail_cannot_be_written_the_action_does_not_happen(app
     page = response.get_data(as_text=True)
     assert response.status_code == 500 and "Nothing was changed" in page and not any(word in page for word in INTERNALS)
     assert business_state(conn) == before and count(conn, "notification") == 0
-    assert app.test_client().get("/").status_code == 200        # the public board still answers
+    assert app.test_client().get("/").status_code == 200
 
 
 def test_T09_no_page_in_the_whole_workflow_shows_a_secret_or_an_internal(app, conn):

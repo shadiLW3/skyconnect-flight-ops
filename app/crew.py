@@ -1,4 +1,3 @@
-"""Crew scheduling: the roster with each assignment's compliance status."""
 from __future__ import annotations
 
 import json
@@ -79,8 +78,6 @@ def review_conflict(alert_id):
 @role_required("CREW_SCHEDULER")
 def replace_crew(alert_id):
     conn = get_db()
-    # Exactly one pilot, and it must read as a record id. Whether that pilot is
-    # a legal replacement is decided inside the transaction, not by the form.
     candidate_ids = request.form.getlist("candidate_id")
     candidate_id = record_id(candidate_ids[0]) if len(candidate_ids) == 1 else None
     revision = tuple(request.form.get(field) for field in ("assignment_version", "flight_version", "event_id"))

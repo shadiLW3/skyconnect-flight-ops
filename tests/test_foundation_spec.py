@@ -1,9 +1,3 @@
-"""Stage 1 review: at least one test for every line of the foundation specification.
-
-Sections follow the specification: stack, database model, integrity rules,
-transactions, seed data, public pages. Tests that already existed for a line
-stay in test_foundation.py; this file holds the ones the review added.
-"""
 import ast
 import importlib.util
 import itertools
@@ -30,12 +24,8 @@ def scalar(conn, sql, params=()):
     return conn.execute(sql, params).fetchone()[0]
 
 
-# =========================================================== 1. the stack
-
 @pytest.mark.parametrize("path", APP_SOURCES, ids=lambda p: p.name)
 def test_source_runs_on_python_3_9(path):
-    """No syntax newer than 3.9, and no `X | Y` type hints that 3.9 would
-    evaluate at import time."""
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(path), feature_version=(3, 9))
     deferred = any(
@@ -59,8 +49,6 @@ def test_source_runs_on_python_3_9(path):
 
 
 def test_the_app_needs_nothing_beyond_flask_and_the_standard_library():
-    """'No other services': there is no database driver, cache client, queue
-    client or HTTP client to connect to anything."""
     stdlib = Path(sysconfig.get_paths()["stdlib"]).resolve()
     allowed = {"flask", "werkzeug", "app", "__future__"}
     outside = set()
@@ -91,7 +79,6 @@ def test_the_app_needs_nothing_beyond_flask_and_the_standard_library():
 
 
 def test_first_run_builds_and_seeds_the_database_with_no_setup_step(tmp_path):
-    """'Starts with one command': nothing has to be created by hand first."""
     path = tmp_path / "not-yet-created" / "fresh.sqlite3"
     app = create_app({"TESTING": True, "DATABASE": str(path), "SECRET_KEY": "test-only-key"})
     assert path.exists()
@@ -114,14 +101,6 @@ def test_the_start_command_serves_this_machine_only_with_the_debugger_off():
     assert ast.literal_eval(options["debug"]) is False
 
 
-# ================================================== 2. the database model
-
-# Assignment 3, Figure 3 and the sample table in section 4.3.1: each
-# attribute of the logical model and the column that carries it here.
-# "name", "actor_id" and the two "timestamp" attributes were given more
-# specific column names. Booking_Reference's "external flight_id" is the one
-# attribute not carried: the stand-in reservation system shares our flight
-# ids, so it would only repeat booking_reference.flight_id.
 LOGICAL_MODEL = {
     "passenger": {"passenger_id": "passenger_id", "name": "full_name", "email": "email",
                   "phone": "phone", "language_preference": "language_preference"},
@@ -142,7 +121,6 @@ LOGICAL_MODEL = {
                   "timestamp": "created_at"},
 }
 PROTOTYPE_TABLES = {"app_user", "user_session", "ext_seat_inventory", "notification", "ops_alert"}
-# The solid lines of Figure 3: child table, foreign-key column, parent table.
 RELATIONSHIPS = [
     ("booking_reference", "passenger_id", "passenger"),
     ("booking_reference", "flight_id", "flight"),
@@ -175,8 +153,6 @@ def test_the_schema_is_the_logical_model_plus_the_named_prototype_tables_and_not
     assert tables == set(LOGICAL_MODEL) | PROTOTYPE_TABLES
 
 
-# ================================================== 3. integrity rules
-
 def test_every_connection_the_app_opens_enforces_foreign_keys(app):
     direct = db.connect(app.config["DATABASE"])
     try:
@@ -189,9 +165,6 @@ def test_every_connection_the_app_opens_enforces_foreign_keys(app):
 
 @pytest.mark.parametrize("verb", ["INSERT OR REPLACE", "REPLACE"])
 def test_an_audit_record_cannot_be_overwritten_with_replace(app, verb):
-    """Regression: REPLACE deletes the old row without firing the DELETE
-    trigger, so it used to overwrite audit history. Uses a plain sqlite3
-    connection to show the rule lives in the database, not in app settings."""
     raw = sqlite3.connect(app.config["DATABASE"])
     try:
         audit_id, action = raw.execute("SELECT audit_id, action FROM audit_log ORDER BY audit_id LIMIT 1").fetchone()
@@ -225,27 +198,26 @@ TIMESTAMP_COLUMNS = {
 }
 EVERY_TIMESTAMP = [(table, column) for table, columns in TIMESTAMP_COLUMNS.items() for column in columns]
 NOT_THE_FORMAT = [
-    "2026-12-09 06:48:00Z",        # space instead of T
-    "2026-12-09T06:48:00",         # no zone
-    "2026-12-09T06:48:00+00:00",   # offset instead of Z
-    "2026-12-09T06:48:00.000Z",    # fractional seconds
-    "2026-12-09T01:48:00-05:00",   # local time
-    "2026-13-09T06:48:00Z",        # month 13
-    "2026-02-30T06:48:00Z",        # 30 February
-    "2026-12-09T24:00:00Z",        # hour 24 (SQLite's own parser accepts this one)
-    "2026-12-09T06:48:60Z",        # second 60
-    "-2026-12-09T06:48:00Z",       # signed year (also accepted by SQLite's parser)
-    "2026-12-09T06:48:00z",        # lower-case zone
-    " 2026-12-09T06:48:00Z",       # leading space
-    "2026-12-09T06:48:00Z ",       # trailing space
-    "abcd-ef-ghTij:kl:mnZ",        # right shape, not digits
-    "1765262880",                  # epoch seconds
+    "2026-12-09 06:48:00Z",
+    "2026-12-09T06:48:00",
+    "2026-12-09T06:48:00+00:00",
+    "2026-12-09T06:48:00.000Z",
+    "2026-12-09T01:48:00-05:00",
+    "2026-13-09T06:48:00Z",
+    "2026-02-30T06:48:00Z",
+    "2026-12-09T24:00:00Z",
+    "2026-12-09T06:48:60Z",
+    "-2026-12-09T06:48:00Z",
+    "2026-12-09T06:48:00z",
+    " 2026-12-09T06:48:00Z",
+    "2026-12-09T06:48:00Z ",
+    "abcd-ef-ghTij:kl:mnZ",
+    "1765262880",
     "",
 ]
 
 
 def _add_one_row_to_each_empty_table(conn):
-    """The seed leaves five tables empty; give each a valid row to work on."""
     now = db.now_ts()
     user_id = seed.stable_id("user", "dispatcher")
     booking = conn.execute("SELECT booking_id, passenger_id, flight_id FROM booking_reference LIMIT 1").fetchone()
@@ -268,9 +240,6 @@ def _add_one_row_to_each_empty_table(conn):
 
 
 def test_the_timestamp_list_names_every_timestamp_column_in_the_schema(conn):
-    """A new timestamp column cannot be added without also adding its check:
-    this fails until the column is listed above, and the next test then
-    demands the check."""
     found = set()
     for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
         for row in conn.execute(f"PRAGMA table_info({table})"):
@@ -286,10 +255,8 @@ def test_every_timestamp_column_refuses_anything_but_the_one_utc_format(conn, ta
     _add_one_row_to_each_empty_table(conn)
     constraint = f"{table}_{column}_utc"
     for value in NOT_THE_FORMAT:
-        # The named constraint must be the one that refuses it, so a different
-        # rule on the same column cannot make this pass by accident.
         with pytest.raises(sqlite3.IntegrityError, match=constraint):
-            if table == "audit_log":  # its rows cannot be updated at all, so insert instead
+            if table == "audit_log":
                 conn.execute("INSERT INTO audit_log (actor_label, action, entity_type, outcome, created_at)"
                              " VALUES ('system', 'X', 'database', 'SUCCESS', ?)", (value,))
             else:
@@ -332,8 +299,6 @@ def test_every_change_to_a_flight_booking_or_assignment_moves_its_version_forwar
     assert all(after[name] == before[name] + 1 for name in before)
 
 
-# ======================================================= 4. transactions
-
 def test_transaction_helper_commits_everything_when_the_block_succeeds(app, conn):
     with db.transaction(conn):
         conn.execute("UPDATE flight SET gate = 'Z98' WHERE flight_number = 'SC101'")
@@ -347,9 +312,6 @@ def test_transaction_helper_commits_everything_when_the_block_succeeds(app, conn
 
 
 class _RecordingConnection:
-    """Stands in for a request's connection and notes, for every statement,
-    its first word and whether a transaction was open when it ran."""
-
     def __init__(self, conn, sink):
         self._conn, self._sink = conn, sink
 
@@ -363,7 +325,7 @@ class _RecordingConnection:
 
     def executemany(self, sql, *args):
         self._note(sql)
-        self._note(sql)        # by definition more than one row
+        self._note(sql)
         return self._conn.executemany(sql, *args)
 
     def __getattr__(self, name):
@@ -372,8 +334,6 @@ class _RecordingConnection:
 
 @pytest.fixture()
 def statements(monkeypatch):
-    """Record what the app runs while serving requests, grouped by
-    connection (the app opens one connection per request)."""
     log = defaultdict(list)
     real_connect = db.connect
     numbers = itertools.count()
@@ -392,23 +352,19 @@ def _writes_outside_a_transaction(noted):
 
 
 def test_no_request_changes_more_than_one_row_outside_a_transaction(app, conn, statements):
-    """Drive every workflow that writes, then check the SQL each request ran:
-    any request with two or more writes must have made them between BEGIN and
-    COMMIT. A single stand-alone write (one audit row, one session touch) is
-    atomic on its own."""
     dispatcher, lucia, avery = app.test_client(), app.test_client(), app.test_client()
     scheduler, stranger = app.test_client(), app.test_client()
 
-    sign_in(stranger, PASSENGER[0], "wrong-password")              # failed sign-in
+    sign_in(stranger, PASSENGER[0], "wrong-password")
     sign_in(dispatcher, *DISPATCHER)
     sign_in(scheduler, *SCHEDULER)
-    assert submit_disruption(dispatcher, conn, minutes=90).status_code == 303   # delay, notices, crew conflict
-    assert dispatcher.get("/trips").status_code == 403                          # audited refusal
+    assert submit_disruption(dispatcher, conn, minutes=90).status_code == 303
+    assert dispatcher.get("/trips").status_code == 403
 
     lucia = passenger(app, "lucia.ferrer")
     avery = passenger(app, "avery.collins")
     mine, theirs = trip(conn, "lucia.ferrer"), trip(conn, "avery.collins")
-    assert lucia.get("/trips/" + theirs["booking_id"]).status_code == 404       # audited refusal
+    assert lucia.get("/trips/" + theirs["booking_id"]).status_code == 404
     app.config["RESERVATION_MODE"] = "unavailable"
     assert "Rebooking pending" in confirm_rebooking(lucia, "/trips/" + mine["booking_id"], flight(conn, "SC103")["flight_id"])
     app.config["RESERVATION_MODE"] = "available"
@@ -418,9 +374,9 @@ def test_no_request_changes_more_than_one_row_outside_a_transaction(app, conn, s
     alert = next(row for row in alerts(conn) if row["flight_id"] == seed.stable_id("flight", "SC402"))
     path = f"/crew/conflicts/{alert['alert_id']}"
     _, fields = review(scheduler, path)
-    assert confirm_replacement(scheduler, path, fields, key="C4").status_code == 303   # refused: not rated
+    assert confirm_replacement(scheduler, path, fields, key="C4").status_code == 303
     _, fields = review(scheduler, path)
-    assert confirm_replacement(scheduler, path, fields, key="C2").status_code == 303   # accepted
+    assert confirm_replacement(scheduler, path, fields, key="C2").status_code == 303
     assert submit_disruption(dispatcher, conn, number="SC210", status="CANCELLED", minutes="").status_code == 303
     for client in (dispatcher, scheduler, lucia):
         sign_out(client)
@@ -432,13 +388,10 @@ def test_no_request_changes_more_than_one_row_outside_a_transaction(app, conn, s
         if len(loose) > 1:
             offenders[number] = loose
     assert offenders == {}
-    # The recorder does see stand-alone writes: an audited refusal is exactly one.
     assert any(len(_writes_outside_a_transaction(noted)) == 1 for noted in statements.values())
     used_a_transaction = sum(1 for noted in statements.values() if any(word == "BEGIN" for word, _ in noted))
     assert used_a_transaction >= 8
 
-
-# ========================================================== 5. seed data
 
 FIXED_NOW = datetime(2026, 12, 9, 6, 48, 13, tzinfo=timezone.utc)
 
@@ -449,7 +402,7 @@ def _dump(path):
         dump = {}
         for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
             columns = [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")
-                       if row["name"] != "password_hash"]   # each hash has a fresh random salt
+                       if row["name"] != "password_hash"]
             dump[table] = conn.execute(f"SELECT {', '.join(columns)} FROM {table} ORDER BY 1, 2").fetchall()
         return {table: [tuple(row) for row in rows] for table, rows in dump.items()}
     finally:
@@ -466,7 +419,7 @@ def test_seeding_twice_at_the_same_moment_gives_identical_data(tmp_path):
         conn.close()
         dumps.append(_dump(path))
     assert dumps[0] == dumps[1]
-    assert sum(len(rows) for rows in dumps[0].values()) == 884   # every seeded row was compared
+    assert sum(len(rows) for rows in dumps[0].values()) == 884
 
 
 def test_the_schedule_is_set_relative_to_the_moment_of_seeding(tmp_path):
@@ -518,10 +471,8 @@ def test_that_conflict_has_exactly_one_legal_replacement(app, conn):
     alert = next(row for row in alerts(conn) if row["flight_id"] == seed.stable_id("flight", "SC402"))
     pilots = crew_eligibility.evaluate_candidates(conn, crew_rest.conflict(conn, alert["alert_id"]))
     assert [pilot.full_name for pilot in pilots if pilot.eligible] == ["Tomas Ibarra"]
-    assert len(pilots) >= 5   # the others are each refused for a reason
+    assert len(pilots) >= 5
 
-
-# ======================================================== 6. public pages
 
 def test_the_flight_board_and_health_check_need_no_sign_in(client):
     assert client.get("/").status_code == 200
@@ -529,8 +480,6 @@ def test_the_flight_board_and_health_check_need_no_sign_in(client):
 
 
 def test_health_check_reports_a_database_it_cannot_use(tmp_path):
-    """An empty database file with the right version stamp: the app starts,
-    and the health check must say so instead of answering ok or crashing."""
     path = tmp_path / "empty.sqlite3"
     raw = sqlite3.connect(str(path))
     raw.execute(f"PRAGMA user_version = {db.SCHEMA_VERSION}")

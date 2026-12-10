@@ -1,4 +1,3 @@
-"""Exercise replacement rules, scheduler confirmation and dispatch escalation."""
 import json
 import re
 from datetime import timedelta
@@ -191,7 +190,6 @@ def test_reordered_duties_report_the_rest_problem_without_claiming_overlap(scena
     target = crew_rest.conflict(conn, alert["alert_id"])
     report, _ = crew_eligibility.flight_duty(target)
     add_duty(conn, "C2", "SC900", report + timedelta(hours=2), report + timedelta(hours=5))
-    # The following scheduled duty now ends before the delayed flight's report time.
     conn.execute(
         """UPDATE flight SET flight_status = 'DELAYED', delay_reason = 'Weather',
            estimated_departure = ?, estimated_arrival = ? WHERE flight_id = ?""",

@@ -1,4 +1,3 @@
-"""Passenger rebooking orchestration under the caller's write lock."""
 from . import audit, reservation
 from .db import new_id, now_ts
 from .events import record_event
@@ -12,18 +11,11 @@ def latest(conn, booking_id):
 
 
 def _refuse(conn, booking_id, actor, reason):
-    """Record a refused request: who, which booking and why, not what was sent."""
     audit.record(conn, "REBOOKING_REFUSED", "booking_reference", "DENIED", actor, booking_id,
                  {"reason": reason})
 
 
 def confirm(conn, booking, destination, actor):
-    """Rebook ``booking`` onto ``destination`` inside the caller's transaction.
-
-    ``destination`` is the submitted flight id, or None if what was submitted
-    was not an id at all. Eligibility, consent and the choice itself are all
-    checked here, under the write lock, whatever the page offered.
-    """
     booking_id = booking["booking_id"]
     attempt = latest(conn, booking_id)
     if booking["booking_status"] != "DISRUPTED" or not booking["consent_rebooking"]:

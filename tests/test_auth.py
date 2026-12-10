@@ -1,4 +1,3 @@
-"""Stage 2 checks: sign-in, lockout, sessions, role-based access, web protections."""
 import json
 import re
 from datetime import timedelta
@@ -38,7 +37,6 @@ def audit_rows(conn, action):
 
 
 def make_sessions_idle(conn, minutes):
-    """Pretend every live session was last used ``minutes`` ago."""
     conn.execute("UPDATE user_session SET last_seen_at = ? WHERE ended_at IS NULL",
                  (db.to_ts(db.utc_now() - timedelta(minutes=minutes)),))
 
@@ -48,8 +46,6 @@ def account(conn, email):
         "SELECT failed_logins, locked_until FROM app_user WHERE email = ?", (email,)
     ).fetchone()
 
-
-# ------------------------------------------------------------------ sign-in
 
 @pytest.mark.parametrize("credentials, home, heading", [
     (PASSENGER, "/trips", "My trips"),
@@ -75,7 +71,7 @@ def test_wrong_password_is_refused_counted_and_audited(client, conn):
     response = sign_in(client, PASSENGER[0], "not-the-password")
     assert response.status_code == 401
     assert auth.GENERIC_FAILURE in response.get_data(as_text=True)
-    assert client.get("/trips").status_code == 302  # still signed out
+    assert client.get("/trips").status_code == 302
     assert account(conn, PASSENGER[0])["failed_logins"] == 1
     last = audit_rows(conn, "LOGIN_FAILED")[-1]
     assert last["outcome"] == "DENIED"
@@ -135,8 +131,6 @@ def test_an_overlong_password_is_refused_without_being_checked(client, conn):
     assert account(conn, PASSENGER[0])["failed_logins"] == 0
 
 
-# ------------------------------------------------------------------ lockout
-
 def test_account_locks_after_repeated_failures_and_unlocks_after_the_wait(app, client, conn):
     limit = app.config["MAX_FAILED_LOGINS"]
     for _ in range(limit):
@@ -145,13 +139,11 @@ def test_account_locks_after_repeated_failures_and_unlocks_after_the_wait(app, c
     assert state["locked_until"] is not None
     assert len(audit_rows(conn, "ACCOUNT_LOCKED")) == 1
 
-    # While locked, even the right password is refused, with the same message.
     locked = sign_in(client, *PASSENGER)
     assert locked.status_code == 401
     assert auth.GENERIC_FAILURE in locked.get_data(as_text=True)
     assert json.loads(audit_rows(conn, "LOGIN_FAILED")[-1]["detail"])["reason"] == "account_locked"
 
-    # Once the lock has expired the right password works and the counters reset.
     conn.execute("UPDATE app_user SET locked_until = ? WHERE email = ?",
                  (db.to_ts(db.utc_now() - timedelta(seconds=1)), PASSENGER[0]))
     assert sign_in(client, *PASSENGER).status_code == 302
@@ -172,8 +164,6 @@ def test_locking_one_account_does_not_affect_another(app, client):
         sign_in(client, PASSENGER[0], "wrong")
     assert sign_in(client, *OTHER_PASSENGER).status_code == 302
 
-
-# ----------------------------------------------------------------- sessions
 
 def test_protected_pages_send_signed_out_visitors_to_sign_in(client):
     for path in ("/trips", "/ops", "/crew"):
@@ -212,8 +202,6 @@ def test_sign_out_cannot_be_triggered_by_a_link(client):
 
 
 def test_signing_out_after_the_session_expired_does_not_lead_to_an_error_page(app, client, conn):
-    """Regression: the sign-out button used to send an expired session to
-    /login?next=/logout, and signing in again then landed on a 405 page."""
     sign_in(client, *PASSENGER)
     token = csrf(client, "/")
     make_sessions_idle(conn, app.config["SESSION_IDLE_MINUTES"] + 1)
@@ -245,14 +233,11 @@ def test_a_session_stays_alive_while_it_is_being_used(app, client, conn):
     sign_in(client, *PASSENGER)
     make_sessions_idle(conn, app.config["SESSION_IDLE_MINUTES"] - 1)
     assert client.get("/trips").status_code == 200
-    # That request refreshed the session, so it is not about to expire.
     last_seen = conn.execute("SELECT last_seen_at FROM user_session").fetchone()[0]
     assert db.utc_now() - db.from_ts(last_seen) < timedelta(minutes=1)
 
 
 def test_a_copied_session_cookie_stops_working_after_sign_out(client, conn):
-    """Regression: sessions used to live only in the cookie, so a saved copy
-    of it still worked after the user had signed out."""
     sign_in(client, *PASSENGER)
     stolen = client.get_cookie("skyconnect_session").value
     assert client.get("/trips").status_code == 200
@@ -292,8 +277,6 @@ def test_a_tampered_session_cookie_is_ignored(client):
     client.set_cookie("skyconnect_session", forged)
     assert client.get("/trips").status_code == 302
 
-
-# ----------------------------------------------------------- authorization
 
 @pytest.mark.parametrize("credentials, forbidden", [
     (PASSENGER, ["/ops", "/crew"]),
@@ -358,8 +341,6 @@ def test_every_route_is_either_deliberately_public_or_role_protected(app):
             unprotected.append(rule.endpoint)
     assert unprotected == []
 
-
-# ------------------------------------------------------------ web defences
 
 def test_a_post_without_the_anti_forgery_token_is_rejected(client, conn):
     client.get("/login")

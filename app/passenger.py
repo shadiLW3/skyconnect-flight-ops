@@ -1,8 +1,3 @@
-"""Passenger portal: a signed-in passenger's own trips (FR-PAX-01).
-
-Every query here is filtered by the signed-in passenger's id, so one
-passenger can never read another passenger's booking.
-"""
 from __future__ import annotations
 
 import uuid
@@ -63,8 +58,6 @@ def _owned_booking(booking_id):
         (booking_id, g.user["passenger_id"]),
     ).fetchone()
     if row is None:
-        # Someone else's booking and a booking that does not exist look the
-        # same to the caller (404), but a real booking id is worth recording.
         exists = conn.execute(
             "SELECT 1 FROM booking_reference WHERE booking_id = ?", (booking_id,)
         ).fetchone()
@@ -90,13 +83,8 @@ def booking(booking_id):
 @bp.post("/<booking_id>/rebook")
 @role_required("PASSENGER")
 def rebook(booking_id):
-    # Check ownership before taking the lock so a denied request can be audited
-    # independently. Refresh the row under the lock before checking inventory.
     row = _owned_booking(booking_id)
     conn = get_db()
-    # The chosen flight arrives in a form field, so it can be altered. It is
-    # read as an id here and checked against this booking's real options
-    # inside the transaction.
     choices = request.form.getlist("flight_id")
     destination = record_id(choices[0]) if len(choices) == 1 else None
     with transaction(conn):

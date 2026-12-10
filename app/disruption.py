@@ -1,4 +1,3 @@
-"""Transactional flight changes and simulated notification delivery."""
 from datetime import timedelta
 
 from flask import current_app
@@ -53,7 +52,6 @@ def deliver_notices(conn, flight, event_id, status, departure, reason, at):
 
 
 def change_flight(conn, flight, status, minutes, reason, actor):
-    """Called inside the dispatcher transaction, including the local subscriber."""
     at = now_ts()
     shift = timedelta(minutes=minutes)
     departure = (to_ts(from_ts(flight["scheduled_departure"]) + shift)
@@ -90,7 +88,6 @@ def change_flight(conn, flight, status, minutes, reason, actor):
 
 
 def reconcile_recorded_delay(conn, flight, actor):
-    """Recheck the roster for a stored delay without replaying passenger delivery."""
     event = conn.execute(
         """SELECT event_id, correlation_id FROM operational_event
            WHERE aggregate_type = 'flight' AND aggregate_id = ? AND aggregate_version = ?

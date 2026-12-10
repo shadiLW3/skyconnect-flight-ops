@@ -1,10 +1,3 @@
-"""Stage 2 review: sign-in, sessions and role-based access, line by line.
-
-Sections follow the specification: roles and default deny, passwords,
-lockout, sessions, forged requests, booking ownership, audit, web
-protections. Tests that already covered a line stay in test_auth.py; this
-file holds the ones the review added.
-"""
 import ast
 import http.client
 import io
@@ -50,8 +43,6 @@ def protected_rules(app):
 
 
 def path_for(rule, conn):
-    """A real address for a route: ids that exist, so a refusal is about
-    access and not about a missing record."""
     values = {
         "booking_id": booking_of(conn, PASSENGER[0])["booking_id"],
         "flight_id": seed.stable_id("flight", "SC101"),
@@ -70,7 +61,6 @@ def call(client, rule, path, token=None, **fields):
 
 
 def business_state(conn):
-    """Everything a forged or refused request must leave alone."""
     tables = ("flight", "booking_reference", "ext_seat_inventory", "rebooking", "crew_assignment",
               "notification", "operational_event", "ops_alert", "app_user")
     state = {table: [tuple(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY 1")] for table in tables}
@@ -78,11 +68,7 @@ def business_state(conn):
     return state
 
 
-# ============================================ 1. roles and default deny
-
 def test_every_protected_route_admits_exactly_the_roles_it_names(app, conn):
-    """The whole access matrix, built from the routes themselves: every
-    protected route x every role, plus a signed-out visitor."""
     rules = protected_rules(app)
     assert len(rules) >= 9
     checked = 0
@@ -111,8 +97,6 @@ def test_every_protected_route_admits_exactly_the_roles_it_names(app, conn):
 
 
 def test_a_route_added_without_an_access_rule_is_closed_to_everyone(app, conn):
-    """Default deny at run time, not only in a test: forgetting the decorator
-    on a new view must not publish it."""
     reached = []
 
     @app.route("/__no-rule", methods=["GET", "POST"])
@@ -149,13 +133,11 @@ def test_an_account_cannot_be_given_a_role_outside_the_three(conn):
     for role in ("ADMIN", "", "passenger"):
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute("UPDATE app_user SET role = ? WHERE email = ?", (role, DISPATCHER[0]))
-    with pytest.raises(sqlite3.IntegrityError):   # a passenger login must belong to a passenger, staff must not
+    with pytest.raises(sqlite3.IntegrityError):
         conn.execute("UPDATE app_user SET role = 'DISPATCHER' WHERE email = ?", (PASSENGER[0],))
 
 
 def test_a_role_is_read_from_the_database_on_every_request(app, conn):
-    """The role is not carried in the cookie, so removing it takes effect on
-    the very next request without waiting for the user to sign in again."""
     client = signed_in(app, "DISPATCHER")
     assert client.get("/ops").status_code == 200
     conn.execute("UPDATE app_user SET role = 'CREW_SCHEDULER' WHERE email = ?", (DISPATCHER[0],))
@@ -163,11 +145,7 @@ def test_a_role_is_read_from_the_database_on_every_request(app, conn):
     assert client.get("/crew").status_code == 200
 
 
-# ========================================================= 2. passwords
-
 def test_every_account_has_its_own_salt_and_hash(conn):
-    """Regression: the five passenger demo accounts shared one stored hash,
-    so cracking one would have cracked all five."""
     hashes = [row[0] for row in conn.execute("SELECT password_hash FROM app_user ORDER BY email")]
     assert len(hashes) == len(seed.DEMO_STAFF) + len(seed.DEMO_PASSENGERS) == 7
     assert len(set(hashes)) == 7
@@ -213,9 +191,6 @@ def test_every_refused_sign_in_gets_the_same_status_and_the_same_page(app, clien
 
 
 def test_every_sign_in_attempt_does_one_password_check_of_the_same_cost(app, client, conn, monkeypatch):
-    """Equal work: whether the account exists, is locked, or the password is
-    right, the server runs exactly one slow hash comparison, at the same
-    strength, so the response time says nothing about the account."""
     checked = []
     real = auth.check_password_hash
 
@@ -243,17 +218,15 @@ def test_every_sign_in_attempt_does_one_password_check_of_the_same_cost(app, cli
     methods = {hashes[0].split("$")[0] for hashes in cases.values()}
     assert methods == {seed.PASSWORD_METHOD}
     stored = {row[0] for row in conn.execute("SELECT password_hash FROM app_user")}
-    assert cases["no such account"][0] not in stored   # a decoy, never a real account's hash
+    assert cases["no such account"][0] not in stored
 
-
-# =========================================================== 3. lockout
 
 def test_the_shipped_policy_is_five_failures_and_five_minutes(tmp_path, seeded_template):
     import shutil
 
     path = tmp_path / "defaults.sqlite3"
     shutil.copy(seeded_template, path)
-    app = create_app({"DATABASE": str(path), "SECRET_KEY": "test-only-key"})   # no overrides
+    app = create_app({"DATABASE": str(path), "SECRET_KEY": "test-only-key"})
     assert (app.config["MAX_FAILED_LOGINS"], app.config["LOCKOUT_MINUTES"]) == (5, 5)
 
 
@@ -304,11 +277,7 @@ def test_the_count_is_of_consecutive_failures(client, conn):
     assert account(conn, PASSENGER[0])["locked_until"] is None
 
 
-# ========================================================== 4. sessions
-
 def test_signing_in_always_issues_a_new_session_key(client, conn):
-    """Session fixation: a key planted in the browser before sign-in must not
-    become the signed-in session."""
     client.get("/login")
     with client.session_transaction() as session:
         session["sid"] = "key-chosen-by-an-attacker"
@@ -380,10 +349,8 @@ def test_over_https_the_cookie_is_marked_secure_and_the_browser_is_told_to_stay_
     cookie = next(h for h in response.headers.getlist("Set-Cookie") if h.startswith("skyconnect_session="))
     assert "Secure" in cookie and "HttpOnly" in cookie and "SameSite=Lax" in cookie
     assert response.headers["Strict-Transport-Security"].startswith("max-age=31536000")
-    assert "Strict-Transport-Security" not in client.get("/").headers   # plain http demo: header would be ignored
+    assert "Strict-Transport-Security" not in client.get("/").headers
 
-
-# ================================================== 5. forged requests
 
 def post_rules(app):
     return sorted((rule for rule in app.url_map.iter_rules() if "POST" in rule.methods), key=lambda rule: rule.rule)
@@ -407,8 +374,6 @@ def _bad_tokens(client, other_sessions_token, form_page="/"):
 
 
 def test_every_state_changing_route_refuses_every_kind_of_bad_token(app, conn):
-    """Each POST route x each malformed, missing or foreign token: a clean
-    400, never a server error, nothing changed, and one audit record."""
     rules = post_rules(app)
     assert {rule.endpoint for rule in rules} >= {"auth.login", "auth.logout", "dispatch.disrupt",
                                                   "passenger.rebook", "crew.replace_crew"}
@@ -456,7 +421,7 @@ def test_state_changes_only_ever_happen_by_post(app):
     for rule in app.url_map.iter_rules():
         assert rule.methods <= {"GET", "HEAD", "OPTIONS", "POST"}, rule.rule
         if "POST" in rule.methods and rule.endpoint != "auth.login":
-            assert "GET" not in rule.methods, rule.rule   # an action can never be triggered by a link or an image
+            assert "GET" not in rule.methods, rule.rule
 
 
 @pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
@@ -470,11 +435,7 @@ def test_other_state_changing_methods_are_refused_cleanly(app, conn, method):
     assert business_state(conn) == before
 
 
-# ================================================= 6. booking ownership
-
 def test_someone_elses_booking_and_a_booking_that_does_not_exist_are_the_same_response(app, conn):
-    """Indistinguishable down to the byte, for the page and for the rebooking
-    action, so a passenger cannot learn which booking ids are real."""
     client = signed_in(app, "PASSENGER")
     theirs = booking_of(conn, OTHER_PASSENGER[0])["booking_id"]
     missing = str(uuid.uuid4())
@@ -496,8 +457,8 @@ def test_a_refused_rebooking_of_someone_elses_trip_changes_nothing_and_is_audite
     dispatcher = signed_in(app, "DISPATCHER")
     dispatcher.post(f"/ops/{seed.stable_id('flight', 'SC101')}/disruption",
                     data={"csrf_token": csrf(dispatcher, "/"), "status": "DELAYED", "minutes": "90", "reason": "Weather"})
-    client = signed_in(app, "PASSENGER")                       # Avery Collins
-    theirs = booking_of(conn, "lucia.ferrer@example.com")      # disrupted and rebookable, but not Avery's
+    client = signed_in(app, "PASSENGER")
+    theirs = booking_of(conn, "lucia.ferrer@example.com")
     assert theirs["booking_status"] == "DISRUPTED"
     before = business_state(conn)
     response = client.post(f"/trips/{theirs['booking_id']}/rebook",
@@ -529,31 +490,26 @@ def test_the_trip_list_never_contains_another_passengers_reference_for_any_demo_
         assert shown == own and len(own) == 1
 
 
-# ============================================================= 7. audit
-
 def test_every_security_event_is_audited_and_no_record_holds_a_secret(app, conn):
-    """One of each: sign-in, failed sign-in, lockout, refusal by role, refusal
-    by ownership, forged request, idle timeout, sign-out. Then read the whole
-    audit trail for anything that would let a reader sign in."""
     client = app.test_client()
     typed = ["Wrong-Guess-1", "Wrong-Guess-2", "Wrong-Guess-3", "Wrong-Guess-4", "Wrong-Guess-5"]
     for password in typed:
-        sign_in(client, OTHER_PASSENGER[0], password)                      # failures, then a lock
+        sign_in(client, OTHER_PASSENGER[0], password)
     sign_in(client, "nobody.here@example.com", "Unknown-Account-Guess")
 
     sign_in(client, *PASSENGER)
     with client.session_transaction() as session:
         secrets = [session["sid"], auth._hash_session_key(session["sid"]), session["csrf"]]
-    client.get("/ops")                                                      # wrong role
-    client.get("/trips/" + booking_of(conn, OTHER_PASSENGER[0])["booking_id"])   # not the owner
-    client.post("/logout", data={"csrf_token": "Forged-Token"})             # forged
+    client.get("/ops")
+    client.get("/trips/" + booking_of(conn, OTHER_PASSENGER[0])["booking_id"])
+    client.post("/logout", data={"csrf_token": "Forged-Token"})
     sign_out(client)
 
     sign_in(client, *DISPATCHER)
     with client.session_transaction() as session:
         secrets += [session["sid"], auth._hash_session_key(session["sid"]), session["csrf"]]
     make_sessions_idle(conn, app.config["SESSION_IDLE_MINUTES"] + 1)
-    client.get("/ops")                                                      # idle timeout
+    client.get("/ops")
 
     recorded = {row[0] for row in conn.execute("SELECT DISTINCT action FROM audit_log")}
     assert recorded >= {"LOGIN_SUCCESS", "LOGIN_FAILED", "ACCOUNT_LOCKED", "ACCESS_DENIED",
@@ -564,7 +520,7 @@ def test_every_security_event_is_audited_and_no_record_holds_a_secret(app, conn)
     secrets += typed + ["Unknown-Account-Guess", "Forged-Token", PASSENGER[1], DISPATCHER[1]]
     trail = "\n".join(" ".join(str(value) for value in row) for row in conn.execute("SELECT * FROM audit_log"))
     assert [secret for secret in secrets if secret in trail] == []
-    assert "nobody.here@example.com" not in trail   # an unknown address may be someone's mistyped password
+    assert "nobody.here@example.com" not in trail
     assert "password" not in trail.lower().replace("wrong_password", "")
 
 
@@ -579,16 +535,11 @@ def test_each_audit_record_says_who_what_and_when(app, conn):
 
 
 def test_a_signed_out_visitor_is_sent_to_sign_in_without_an_audit_record(client, conn):
-    """A deliberate boundary: being asked to sign in is not a refusal. Only
-    what the visitor does next (a sign-in attempt) is recorded, so a crawler
-    cannot fill the audit trail by requesting protected addresses."""
     before = conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]
     for path in ("/trips", "/ops", "/crew"):
         assert client.get(path).status_code == 302
     assert conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0] == before
 
-
-# ==================================================== 8. web protections
 
 def _one_of_each_response(app, conn):
     visitor, passenger = app.test_client(), signed_in(app, "PASSENGER")
@@ -648,8 +599,6 @@ def test_a_server_error_page_carries_the_headers_too(app):
 
 
 def test_nothing_shown_to_a_signed_in_user_may_be_cached(app, conn):
-    """Otherwise the Back button, or a shared computer's cache, shows the
-    last person's trips after they have signed out."""
     checked = 0
     for rule in protected_rules(app):
         for role in app.view_functions[rule.endpoint].required_roles:
@@ -672,13 +621,10 @@ def test_no_error_page_reveals_what_the_server_is_built_from(app, conn):
         if response.status_code >= 400:
             page = response.get_data(as_text=True)
             assert [word for word in INTERNALS if word in page] == [], name
-            assert "<h1>" in page and "SkyConnect" in page, name     # the app's own page, not the framework's
+            assert "<h1>" in page and "SkyConnect" in page, name
 
 
 def test_the_running_server_does_not_announce_its_software(app):
-    """Regression: the built-in server sent 'Server: Werkzeug/3.x Python/3.x'
-    with every response. Checked against a real listening server, because the
-    test client never produces that header."""
     server = make_server("127.0.0.1", 0, app, request_handler=security.QuietRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -718,7 +664,7 @@ OFF_SITE = [
 def test_the_return_address_after_sign_in_is_only_ever_a_path_on_this_site(client, target):
     response = sign_in(client, *PASSENGER, next=target)
     assert response.status_code == 302 and response.headers["Location"] == "/trips"
-    page = client.get("/login", query_string={"next": target})   # already signed in: straight to the workspace
+    page = client.get("/login", query_string={"next": target})
     assert page.headers["Location"] == "/trips"
 
 

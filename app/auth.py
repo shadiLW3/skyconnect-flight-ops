@@ -1,9 +1,3 @@
-"""Identity layer: sign-in, sign-out, sessions and role checks.
-
-This plays the part of the API gateway and identity service in the
-Assignment 3 design: every request is identified here before any domain
-code runs, and each protected view states which roles may use it.
-"""
 from __future__ import annotations
 
 import functools
@@ -37,18 +31,13 @@ ROLE_LABEL = {
     "CREW_SCHEDULER": "Crew scheduler",
 }
 
-# The only pages open without signing in. Every other route must name the
-# roles it accepts (login_required / role_required) or it is refused.
 PUBLIC_ENDPOINTS = frozenset({"static", "board.flight_board", "board.health", "auth.login"})
 
-# One message for every failed sign-in, so the page never reveals whether an
-# e-mail address has an account or whether that account is locked.
 GENERIC_FAILURE = "That email and password did not match, or the account is temporarily locked."
 
 MAX_EMAIL_LENGTH = 254
 MAX_PASSWORD_LENGTH = 128
 
-# How stale a session's last-seen time may get before it is refreshed.
 _TOUCH_INTERVAL = timedelta(seconds=30)
 _EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$")
 
@@ -56,44 +45,30 @@ _decoy_hash: Optional[str] = None
 
 
 def _get_decoy_hash() -> str:
-    """A real hash of a random password, checked when the account is unknown
-    so that an unknown e-mail takes as long to reject as a wrong password."""
     global _decoy_hash
     if _decoy_hash is None:
         _decoy_hash = generate_password_hash(secrets.token_urlsafe(24), method=PASSWORD_METHOD)
     return _decoy_hash
 
 
-# ------------------------------------------------------------ decorators
-
 def _to_sign_in():
-    """Send a signed-out visitor to the sign-in page.
-
-    Only a page they were trying to view (a GET) is remembered for
-    afterwards. An action (a POST) cannot be replayed by a redirect, so
-    coming back to its address would only produce an error page.
-    """
     if request.method == "GET":
         return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
     return redirect(url_for("auth.login"))
 
 
 def login_required(view: Callable) -> Callable:
-    """Any signed-in user. Others are sent to the sign-in page."""
-
     @functools.wraps(view)
     def wrapped(*args: Any, **kwargs: Any):
         if g.user is None:
             return _to_sign_in()
         return view(*args, **kwargs)
 
-    wrapped.required_roles = ROLES  # type: ignore[attr-defined]
+    wrapped.required_roles = ROLES
     return wrapped
 
 
 def role_required(*roles: str) -> Callable:
-    """Only the listed roles. A signed-in user with another role gets 403,
-    and the attempt is written to the audit trail."""
     unknown = set(roles) - set(ROLES)
     if not roles or unknown:
         raise ValueError(f"role_required needs known roles, got {roles!r}")
@@ -111,13 +86,11 @@ def role_required(*roles: str) -> Callable:
                 abort(403)
             return view(*args, **kwargs)
 
-        wrapped.required_roles = roles  # type: ignore[attr-defined]
+        wrapped.required_roles = roles
         return wrapped
 
     return decorator
 
-
-# --------------------------------------------------------------- session
 
 def _hash_session_key(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
@@ -132,8 +105,6 @@ def _end_session(conn: sqlite3.Connection, key_hash: str, reason: str) -> None:
 
 
 def session_owner(conn: sqlite3.Connection) -> Optional[sqlite3.Row]:
-    """The account behind this request's session cookie, if that session has
-    not been ended. Reads only; load_user decides whether it is still valid."""
     key = session.get("sid")
     if not key:
         return None
@@ -150,13 +121,6 @@ def session_owner(conn: sqlite3.Connection) -> Optional[sqlite3.Row]:
 
 @bp.before_app_request
 def load_user() -> None:
-    """Identify the caller on every request.
-
-    The cookie only carries a random key. Whether that key is still a live
-    session is decided here, from the user_session table, so signing out or
-    timing out ends the session on the server and a saved copy of the cookie
-    stops working.
-    """
     g.user = None
     g.session_key_hash = None
     if request.endpoint == "static":
@@ -168,7 +132,7 @@ def load_user() -> None:
     conn = get_db()
     key_hash = _hash_session_key(key)
     row = session_owner(conn)
-    if row is None:  # signed out, timed out, or never issued by this server
+    if row is None:
         session.clear()
         return
 
@@ -185,7 +149,7 @@ def load_user() -> None:
 
     g.user = row
     g.session_key_hash = key_hash
-    if idle_for > _TOUCH_INTERVAL:  # avoid a database write on every request
+    if idle_for > _TOUCH_INTERVAL:
         conn.execute(
             "UPDATE user_session SET last_seen_at = ? WHERE session_key_hash = ?", (to_ts(now), key_hash)
         )
@@ -193,12 +157,6 @@ def load_user() -> None:
 
 @bp.before_app_request
 def deny_by_default():
-    """Refuse any route that nobody gave an access rule.
-
-    The decorators above do the checking for a route that has one. This is
-    the net under them: a new view added without a decorator is closed to
-    everyone instead of open to everyone. Runs after load_user.
-    """
     endpoint = request.endpoint
     if endpoint is None or endpoint in PUBLIC_ENDPOINTS:
         return None
@@ -215,8 +173,6 @@ def deny_by_default():
 
 
 def _start_session(conn: sqlite3.Connection, user: sqlite3.Row) -> None:
-    # Clearing first means nothing set before sign-in survives it: the CSRF
-    # token is replaced, so a token planted in the browser earlier is useless.
     session.clear()
     key = secrets.token_urlsafe(32)
     now = now_ts()
@@ -230,7 +186,6 @@ def _start_session(conn: sqlite3.Connection, user: sqlite3.Row) -> None:
 
 
 def _safe_next(target: str) -> Optional[str]:
-    """Accept only a path on this site, never another host."""
     if not target or len(target) > 300:
         return None
     if not target.startswith("/") or target.startswith("//") or "\\" in target:
@@ -240,12 +195,7 @@ def _safe_next(target: str) -> Optional[str]:
     return target
 
 
-# -------------------------------------------------------- authentication
-
 def authenticate(conn: sqlite3.Connection, email: str, password: str) -> Optional[sqlite3.Row]:
-    """Return the account row if the password is right and the account is
-    not locked, else None. Counts failures, locks the account after too
-    many, and writes every outcome to the audit trail."""
     max_failures = current_app.config["MAX_FAILED_LOGINS"]
     lock_for = timedelta(minutes=current_app.config["LOCKOUT_MINUTES"])
 
@@ -254,8 +204,6 @@ def authenticate(conn: sqlite3.Connection, email: str, password: str) -> Optiona
         " FROM app_user WHERE email = ?",
         (email,),
     ).fetchone()
-    # The slow hash check runs before the write lock is taken, so a burst of
-    # sign-in attempts cannot hold up every other write in the system.
     password_ok = check_password_hash(
         account["password_hash"] if account is not None else _get_decoy_hash(), password
     )
@@ -302,7 +250,6 @@ def authenticate(conn: sqlite3.Connection, email: str, password: str) -> Optiona
 
 
 def _validate_credentials(email: str, password: str) -> Optional[str]:
-    """Shape checks only. Returns a message for the user, or None if fine."""
     if not email:
         return "Enter your email address."
     if len(email) > MAX_EMAIL_LENGTH or not _EMAIL_PATTERN.match(email):
@@ -310,11 +257,9 @@ def _validate_credentials(email: str, password: str) -> Optional[str]:
     if not password:
         return "Enter your password."
     if len(password) > MAX_PASSWORD_LENGTH:
-        return GENERIC_FAILURE  # too long to be a real password; do not hash it
+        return GENERIC_FAILURE
     return None
 
-
-# ----------------------------------------------------------------- views
 
 @bp.route("/login", methods=["GET", "POST"])
 def login():
@@ -332,7 +277,7 @@ def login():
         if error is not None:
             status = 400
             if not _EMAIL_PATTERN.match(email):
-                email = ""  # never echo something that is not an e-mail address
+                email = ""
         else:
             user = authenticate(get_db(), email, password)
             if user is not None:

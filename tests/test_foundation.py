@@ -1,4 +1,3 @@
-"""Stage 1 checks: the schema enforces its rules and the seed data is coherent."""
 import sqlite3
 from datetime import timedelta
 
@@ -16,8 +15,6 @@ EXPECTED_TABLES = {
 def scalar(conn, sql, params=()):
     return conn.execute(sql, params).fetchone()[0]
 
-
-# ------------------------------------------------------------------ schema
 
 def test_schema_has_every_table(conn):
     tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -57,8 +54,6 @@ def test_delayed_flight_needs_a_reason_and_a_later_estimate(conn):
 
 
 def test_timestamps_must_use_the_one_utc_format(conn):
-    # Same instant written with a space instead of "T": still earlier than the
-    # arrival time, so the only rule it can break is the format check.
     current = scalar(conn, "SELECT estimated_departure FROM flight WHERE flight_number = 'SC101'")
     with pytest.raises(sqlite3.IntegrityError):
         conn.execute("UPDATE flight SET estimated_departure = ? WHERE flight_number = 'SC101'",
@@ -100,10 +95,8 @@ def test_a_database_from_an_older_schema_is_reported_not_silently_used(tmp_path)
     connection.close()
     with pytest.raises(db.SchemaMismatch, match="reset-db"):
         db.ensure_database(str(path))
-    assert path.exists()  # the old file is left alone for the user to deal with
+    assert path.exists()
 
-
-# -------------------------------------------------------------------- seed
 
 def test_seed_loads_the_demo_schedule(conn):
     assert scalar(conn, "SELECT COUNT(*) FROM flight") == len(seed.FLIGHTS)
@@ -126,7 +119,6 @@ def test_inventory_matches_bookings_on_every_flight(conn):
 
 
 def test_rebooking_scenario_seats(conn):
-    """SC101's alternatives: one roomy, one with a single seat, one full."""
     left = dict(conn.execute(
         "SELECT f.flight_number, i.seats_total - i.seats_sold FROM flight f"
         " JOIN ext_seat_inventory i ON i.flight_id = f.flight_id"
@@ -154,7 +146,6 @@ def test_no_seeded_personal_data_looks_real(conn):
 
 
 def test_seeded_roster_starts_legal_with_ten_hours_rest(conn):
-    """Every pilot has at least 10 hours between consecutive duties at seed time."""
     by_crew = {}
     for row in conn.execute(
         "SELECT crew_id, duty_start, duty_end FROM crew_assignment"
@@ -167,7 +158,7 @@ def test_seeded_roster_starts_legal_with_ten_hours_rest(conn):
             back_to_back += 1
             rest = db.from_ts(later["duty_start"]) - db.from_ts(earlier["duty_end"])
             assert rest >= timedelta(hours=10)
-    assert back_to_back == 1  # only SC101's captain also flies SC402
+    assert back_to_back == 1
 
 
 def test_every_flight_has_a_captain_and_first_officer(conn):
@@ -189,8 +180,6 @@ def test_reseeding_keeps_the_same_ids(tmp_path):
         connection.close()
     assert ids[0] == ids[1]
 
-
-# --------------------------------------------------------------------- web
 
 def test_flight_board_lists_every_seeded_flight(client):
     response = client.get("/")

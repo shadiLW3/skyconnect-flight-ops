@@ -1,4 +1,3 @@
-"""Public flight status board and health check (FR-PAX-01, read side)."""
 from __future__ import annotations
 
 import sqlite3

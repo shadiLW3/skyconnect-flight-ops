@@ -1,4 +1,3 @@
-"""Write operational events on the caller's transaction."""
 import json
 
 from .db import new_id, now_ts

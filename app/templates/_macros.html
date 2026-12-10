@@ -1,5 +1,3 @@
-{# Small pieces shared by several pages. #}
-
 {% macro route(origin, destination, large=False) -%}
 <span class="route{% if large %} route-large{% endif %}"><span class="code">{{ origin }}</span><span class="route-line" aria-hidden="true"><svg class="icon icon-solid"><use href="#i-plane"/></svg></span><span class="visually-hidden"> to </span><span class="code">{{ destination }}</span></span>
 {%- endmacro %}

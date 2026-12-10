@@ -1,4 +1,3 @@
-"""Stage 3 acceptance and transaction checks against the demo scenario."""
 from app import db
 from test_auth import DISPATCHER, csrf, sign_in
 from app.seed import DEMO_PASSENGER_PASSWORD
