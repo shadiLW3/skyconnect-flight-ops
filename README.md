@@ -30,13 +30,13 @@ python run.py
 
 Then open <http://127.0.0.1:8000>. Stop the app with Ctrl+C.
 
-### After pulling new code, and before a demo
+### After pulling new code
 
 ```bash
 python manage.py reset-db
 ```
 
-This rebuilds the database. Do it whenever you pull a new stage (the tables may have changed; the app tells you if they have) and on demo day (flight times are set relative to the moment the database is created, so this gives you a schedule that is in the future).
+This rebuilds the database. Do it whenever you pull new code (the tables may have changed; the app tells you if they have) and before running the app on a later day (flight times are set relative to the moment the database is created, so this gives you a schedule that is in the future).
 
 ### Tests
 
