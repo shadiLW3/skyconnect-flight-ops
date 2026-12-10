@@ -17,7 +17,7 @@ The team tested what the AI produced instead of assuming it worked. The nine tes
 ## Run
 
 - Command: `python -m pytest -q`
-- Result: **327 passed** on 9 December 2026, from a fresh clone of the final `main` branch: 46.81s on Python 3.13.18 with Flask 3.1.3, and 47.20s on Python 3.9.25, the oldest version the app supports. The suite first passed in full at commit `61fd566` on `stage-5-hardening`.
+- Result: **327 passed** on 9 December 2026, from a fresh clone of the final `main` branch: 46.52s on Python 3.13.18 with Flask 3.1.3, and 47.05s on Python 3.9.25, the oldest version the app supports. The suite first passed in full at commit `61fd566` on `stage-5-hardening`.
 - By file: `test_acceptance.py` 57 (T01 to T09 above), `test_foundation.py` 20 and `test_foundation_spec.py` 85 (database rules, transactions, seed data), `test_auth.py` 47 and `test_auth_spec.py` 63 (sign-in, sessions, access control, web protections), `test_rebooking.py` 6, `test_crew_rest.py` 12 and `test_crew_replacement.py` 37 (the stage 3 and stage 4 workflows).
 
 ## What these results do and do not show
