@@ -46,7 +46,7 @@ Each file in `portfolio/` already has the headings and tables the brief requires
   - [x] A passenger cannot open another passenger's booking
   - [x] A saved copy of the session cookie stops working after sign-out
 - [x] Run each later stage's brief when its owner sends it, and pass back fixes
-- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; four screenshots added (two prompts with their replies); one each from Tarek and Mikey still wanted
+- [ ] `07-ai-development-process.md`: prompt table filled in through stage 5; five screenshots added (two prompts with their replies, and Mikey's); Tarek's still wanted
 - [x] `15-ai-declaration.md`: filled in through stage 5
 - [x] Run instructions confirmed from a fresh copy of the repo
 - [ ] Final assembly: one portfolio PDF, source code, editable diagrams, backlog, timeline, budget; submit; backup in Teams
@@ -99,7 +99,7 @@ Stage 4, crew rest conflict (`stage-4-crew-rest`). From your Assignment 2 use ca
   - [x] The dispatcher's dashboard shows the new SC402 captain
 - [x] Problems logged and three application screenshots added to section 5
 - [x] Pull request opened and merged after approval
-- [ ] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
+- [x] Screenshot of your stage prompt and its result, added under Screenshots in `07-ai-development-process.md`
 - [x] `06-traceability.md` (matrix, design changes, Architecture Decision Log note for Stage 4)
 - [x] `10-product-backlog.md` (12-15 items for delivering the full system)
 - [x] `11-sprint-plan.md` (3-week sprints)

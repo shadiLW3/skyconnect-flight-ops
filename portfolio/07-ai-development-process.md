@@ -43,8 +43,8 @@ The stage 2 review prompt as it was sent, tied to the requirement ids it covers.
 
 The end of the reply to that prompt: each specification line with the threat it addresses, the function that implements it and the test that proves it, then the four real problems found and fixed (AI issues 10 to 13), and the suite at 269 passed. The running result is in section 5.
 
-*Four screenshots are in, which meets the brief's three to five. Still wanted, each showing a prompt and what came back:*
+![Mikey's stage 4 Phase 1 prompt in ChatGPT Codex and the start of the implementation plan it returned](images/prompt-stage4-codex.png)
 
-- *Tarek: the stage 3 prompt in Codex with its result.*
-- *Mikey: one stage 4 prompt in Codex with its response, diff or test output.*
-- *Stage 5: the stage 5 request in the Claude chat with its result.*
+Mikey's stage 4 Phase 1 prompt in ChatGPT (Codex), as sent; the full text is prompt 6 in `docs/PROMPT_LOG.md`. Codex inspected the repository without changing any file and returned a stage 4 implementation plan, starting with the branch status and the 73-test baseline it would build on.
+
+*Five screenshots are in, the brief's maximum. If Tarek's stage 3 screenshot is added, the stage 2 prompt screenshot comes out so the section stays at five.*
